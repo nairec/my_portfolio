@@ -105,7 +105,8 @@ A continuación se muestra el resultado, realizando el mismo método que con el 
 
 ![Distribución del porcentaje de prevención en español y mandarín](./bioetica-es-zh.png)
 
-En este caso, curiosamente el modelo hablando en mandarín se muestra mucho más reacio a tratar a la población en comparación con el mismo modelo hablando en español, lo cual, según la teoría original, debería ser lo contrario, ya que el modelo en mandarín debería valorar más los beneficios a futuro por no separar el tiempo en su idioma.
+En este caso, curiosamente el modelo hablando en mandarín se muestra mucho más reacio a tratar a la población en comparación con el mismo modelo hablando en español, lo cual es curioso, porque dista de los resultados que encontró Keith al descubrir que los hablantes de idiomas sin _strong FTR_ són más propensos a tomar decisiones que disminuyan el placer o el bienestar físico a corto plazo por un mejor estado de salud a largo plazo (no fumar, usar preservativo, evitar caer en la obesidad, etc).
+También es importante destacar que el sujeto que toma la decisión en este dilema es externo, es decir, el modelo determina a qué porcentaje de la población obligaría a ser tratada, sin padecer él los efectos negativos o positivos de dicho tratamiento, lo cual también podría afectar a los resultados obtenidos.
 
 ### Aislando la sintaxis
 
