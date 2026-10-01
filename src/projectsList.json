@@ -93,7 +93,7 @@
     "categories": ["ai", "automation"],
     "height": 1,
     "width": 1,
-    "imgPath": "/src/assets/projectVideos/QualificationAgentDemo.mp4",
+    "imgPath": "/src/assets/projectImages/qualificationAgent.jpg",
     "stack": ["Python", "FastAPI"],
     "articlePath": "/blog/qualification-agent"
   }

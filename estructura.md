@@ -9,7 +9,7 @@ src/
 ├── assets/
 │   ├── hero-cover-portada-2.jpg  # Banda izquierda de /home en móvil
 │   ├── pc-hero-cover-generated.jpg # Asset histórico (antes fondo desktop /home)
-│   ├── projectImages/     # Miniaturas de proyectos (PNG)
+│   ├── projectImages/     # Miniaturas de proyectos (PNG/JPG)
 │   ├── projectVideos/     # Demos en bucle (MP4/WebM, 720p)
 │   └── SVGs/              # Iconos del stack tecnológico
 ├── content/
@@ -186,7 +186,7 @@ Botones `Todos` / `IA` / `App web` / `Automatización` con `role="group"`, `aria
 Tarjeta de proyecto premium:
 - Enlace externo que envuelve toda la card (`group`)
 - Cabecera: nombre + año + icono ojo en hover
-- Media `aspect-video` con `object-cover` y zoom sutil. Si `imgPath` apunta a `projectImages/`, se usa `<Image>` a 640px + density 2x (1280), `quality` 75. Si apunta a `projectVideos/` (`.mp4` o `.webm`), se renderiza un `<video>` mudo en bucle, sin `autoplay`: un `IntersectionObserver` lo reproduce solo cuando al menos la mitad del frame está en el viewport y lo pausa al salir. Con `prefers-reduced-motion: reduce` no se reproduce. Los vídeos se sirven ya codificados a 720p de alto (el demo de Qualification Agent es 1612×720).
+- Media `aspect-video` con `object-cover` y zoom sutil. Si `imgPath` apunta a `projectImages/`, se usa `<Image>` a 640px + density 2x (1280), `quality` 75. Si apunta a `projectVideos/` (`.mp4` o `.webm`), se renderiza un `<video>` mudo en bucle, sin `autoplay`: un `IntersectionObserver` lo reproduce solo cuando al menos la mitad del frame está en el viewport y lo pausa al salir. Con `prefers-reduced-motion: reduce` no se reproduce. Qualification Agent usa un fotograma estático (`qualificationAgent.jpg`, 1612×720) extraído del segundo 0:49 de `QualificationAgentDemo.mp4`; el vídeo completo sigue en el artículo del blog.
 - Descripción con `line-clamp-3`. Si el texto se recorta, al hover aparece un recuadro discreto con la descripción completa (solo cuando `scrollHeight > clientHeight`).
 - Stack tags como pills con borde
 - Hover: borde cyan, glow, título verde con `>`
