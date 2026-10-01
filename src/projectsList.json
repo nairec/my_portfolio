@@ -83,6 +83,19 @@
     "width": 1,
     "imgPath": "/src/assets/projectImages/proceduralAquarium.png",
     "stack": ["Javascript", "HTML", "CSS"]
+  },
+  {
+    "name": "Qualification Agent",
+    "slug": "qualification-agent",
+    "year": 2026,
+    "description": "An automated client qualification system for agencies that uses AI to qualify clients based on their needs and budget",
+    "link": "https://github.com/nairec/qualification-agent",
+    "categories": ["ai", "automation"],
+    "height": 1,
+    "width": 1,
+    "imgPath": "/src/assets/projectVideos/QualificationAgentDemo.mp4",
+    "stack": ["Python", "FastAPI"],
+    "articlePath": "/blog/qualification-agent"
   }
 
 ]

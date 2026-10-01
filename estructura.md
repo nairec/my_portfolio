@@ -10,6 +10,7 @@ src/
 │   ├── hero-cover-portada-2.jpg  # Banda izquierda de /home en móvil
 │   ├── pc-hero-cover-generated.jpg # Asset histórico (antes fondo desktop /home)
 │   ├── projectImages/     # Miniaturas de proyectos (PNG)
+│   ├── projectVideos/     # Demos en bucle (MP4/WebM, 720p)
 │   └── SVGs/              # Iconos del stack tecnológico
 ├── content/
 │   └── blogs/             # Posts Markdown (Content Collections)
@@ -126,7 +127,7 @@ Detalle SSR: `getEntry("blogs", slug)` → `render(post)` → `<Content />` dent
 ## Blog (Content Collections)
 
 ### Autoría
-1. Crear `src/content/blogs/mi-slug/index.md` con frontmatter válido. Las imágenes del post van en la misma carpeta y se referencian con ruta relativa (`![alt](./foto.png)`). Markdown estándar: sin sintaxis de tamaño de Obsidian (`![alt|45]`); un `width` puntual se aplica en CSS (p. ej. comida a 45px).
+1. Crear `src/content/blogs/mi-slug/index.md` con frontmatter válido. Las imágenes del post van en la misma carpeta y se referencian con ruta relativa (`![alt](./foto.png)`). Markdown estándar: sin sintaxis de tamaño de Obsidian (`![alt|45]` ni `![[archivo]]`); un `width` puntual se aplica en CSS (p. ej. comida a 45px). Los vídeos no los procesa el pipeline de Markdown: se dejan en `public/demos/` y se insertan con `<video src="/demos/....mp4">`.
 2. El slug de la URL es el nombre de la carpeta: `/blog/mi-slug`. También vale un `.md` suelto en `blogs/` (mismo nombre = mismo slug).
 3. Commit + deploy (o `astro dev`) → aparece en el listado y en la ruta de detalle.
 
@@ -136,7 +137,7 @@ Campos: `title`, `description`, `pubDate`, `updatedDate?`, `draft?` (default `fa
 ### Componentes
 - `BlogCard.astro` — fila del índice: fecha compacta, título, descripción y tags. Si hay `hoverImage`, una capa real se revela de abajo arriba con `clip-path` (220ms). En desktop llega a la raya del índice (`-ml-5`). Sin `transform` inline (pisaba el hover). `is-ready` / `is-hover` cubren recarga y navegación entre rutas. Hover y banner del post piden el mismo `getImage` (1600px, q75) para compartir caché de Image Optimization.
 - `BlogPost.astro` — shell del detalle (volver, meta, título, descripción, tags) + slot para `<Content />`. Si hay `hoverImage`, banner a ancho completo encima del artículo (`#blog-post-banner`). El asset se pide a 1600px (`getImage` en `[slug].astro`), se precarga en el `<head>` y el `<img>` lleva `fetchpriority="high"`.
-- Estilos del cuerpo Markdown en `.blog-content` (`global.css`). En `/blog` los tokens pasan a paleta editorial (noche de lectura). Citas (`blockquote`): Cormorant italic y filete cobre; los prompts del post de relativismo usan `>` en lugar de `code`.
+- Estilos del cuerpo Markdown en `.blog-content` (`global.css`). En `/blog` los tokens pasan a paleta editorial (noche de lectura). Citas (`blockquote`): Cormorant italic y filete cobre; los prompts del post de relativismo usan `>` en lugar de `code`. Los `<video>` del cuerpo usan el mismo margen y borde que las imágenes, a ancho completo.
 
 ### Listado
 Ledger agrupado por año: rail sticky con el año + hairline cyan en desktop. Sin cajas ni portadas. Stagger CSS de entrada; `prefers-reduced-motion` lo desactiva.
@@ -185,10 +186,11 @@ Botones `Todos` / `IA` / `App web` / `Automatización` con `role="group"`, `aria
 Tarjeta de proyecto premium:
 - Enlace externo que envuelve toda la card (`group`)
 - Cabecera: nombre + año + icono ojo en hover
-- Imagen `aspect-video` con `object-cover` y zoom sutil. `<Image>` a 640px + density 2x (1280), `quality` 75 — anchos que están en el allowlist de Image Optimization.
+- Media `aspect-video` con `object-cover` y zoom sutil. Si `imgPath` apunta a `projectImages/`, se usa `<Image>` a 640px + density 2x (1280), `quality` 75. Si apunta a `projectVideos/` (`.mp4` o `.webm`), se renderiza un `<video>` mudo en bucle, sin `autoplay`: un `IntersectionObserver` lo reproduce solo cuando al menos la mitad del frame está en el viewport y lo pausa al salir. Con `prefers-reduced-motion: reduce` no se reproduce. Los vídeos se sirven ya codificados a 720p de alto (el demo de Qualification Agent es 1612×720).
 - Descripción con `line-clamp-3`. Si el texto se recorta, al hover aparece un recuadro discreto con la descripción completa (solo cuando `scrollHeight > clientHeight`).
 - Stack tags como pills con borde
 - Hover: borde cyan, glow, título verde con `>`
+- Si el proyecto trae `articlePath`, un icono de documento (`article-icon.svg`) queda fijo en la esquina inferior derecha, fuera del `<a>` del proyecto (un enlace dentro de otro enlace no es HTML válido). El clic abre esa ruta en la misma pestaña. `aria-label` vía `t.a11y.projectArticle`.
 
 ### `Tag.astro`
 Iconos SVG del stack con animación `float`. Respeta `prefers-reduced-motion`.
@@ -202,7 +204,7 @@ Pie con padding vertical y texto `gray-500`.
 ## Datos de proyectos
 
 ### `src/projectsList.json`
-Cada proyecto incluye: `name`, `slug`, `year`, `link`, `categories` (array: `ai`, `web-app`, `automation`), `imgPath`, `stack`, `width`, `height`. Opcionalmente `imgObjectPosition` para ajustar el encuadre de la miniatura (`object-position` en CSS). Las **descripciones** viven en los JSON de i18n (`t.projects.descriptions[slug]`), no en este archivo.
+Cada proyecto incluye: `name`, `slug`, `year`, `link`, `categories` (array: `ai`, `web-app`, `automation`), `imgPath`, `stack`, `width`, `height`. `imgPath` puede ser una imagen en `src/assets/projectImages/` o un vídeo en `src/assets/projectVideos/`. Opcionalmente `imgObjectPosition` para ajustar el encuadre (`object-position` en CSS, vale para imagen y vídeo) y `articlePath` con la ruta pública del artículo (`/blog/<slug>`), no la ruta del archivo. Las **descripciones** viven en los JSON de i18n (`t.projects.descriptions[slug]`), no en este archivo.
 
 - `width: 2` destaca un proyecto en `md:col-span-2` (actualmente AetherType).
 - Orden de render: por año descendente en `proyectos.astro`.

@@ -21,4 +21,5 @@ export interface Project {
   width: number;
   height: number;
   imgObjectPosition?: string;
+  articlePath?: string;
 }

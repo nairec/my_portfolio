@@ -23,7 +23,8 @@
     "categoryFilter": "Filter projects by category",
     "github": "GitHub",
     "linkedin": "LinkedIn",
-    "x": "X"
+    "x": "X",
+    "projectArticle": "Read article"
   },
   "hero": {
     "greeting": "Hi there! My name is",
@@ -81,7 +82,8 @@
       "macroworth": "A web application made for reviewing stocks and ETFs using AI-powered research and analysis.",
       "mailresolve": "An automated email triage system that classifies incoming emails and performs actions automatically based on the email content.",
       "relai": "A locally hosted automatic WhatsApp reply system built on Baileys and Ollama.",
-      "procedural-aquarium": "A procedural aquarium simulation that uses the Lotka-Volterra model to recreate predator-prey dynamics with autonomously moving fish."
+      "procedural-aquarium": "A procedural aquarium simulation that uses the Lotka-Volterra model to recreate predator-prey dynamics with autonomously moving fish.",
+      "qualification-agent": "An automated client qualification system for agencies that uses AI to qualify clients based on their needs and budget."
     }
   },
   "chat": {
