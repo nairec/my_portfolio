@@ -670,24 +670,8 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
             </main>
             <footer>
                 <span>Hecho con 🖤 y intención por Eric Garcia (yo :)</span>
-                <div>
-                    <button id="texture" type="button" aria-pressed="true">
-                        Textura: activada
-                    </button>
-                    <a href="/">Versión actual ↗</a>
-                </div>
             </footer>
         </div>
-        <script>
-            const button =
-                document.querySelector<HTMLButtonElement>("#texture");
-            button?.addEventListener("click", () => {
-                const enabled = button.getAttribute("aria-pressed") !== "true";
-                button.setAttribute("aria-pressed", String(enabled));
-                button.textContent = `Textura: ${enabled ? "activada" : "desactivada"}`;
-                document.body.classList.toggle("no-texture", !enabled);
-            });
-        </script>
         <style is:global>
             :root {
                 color-scheme: dark;
@@ -766,9 +750,6 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                         transparent 0 3px,
                         #0002 3px 4px
                     );
-            }
-            .no-texture .paper {
-                display: none;
             }
             .skip {
                 position: absolute;
@@ -1251,31 +1232,9 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
             }
             footer {
                 border-top: 1px solid var(--line);
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
                 padding: 26px 0 32px;
                 font: 10px var(--mono);
                 color: var(--muted);
-            }
-            footer div {
-                display: flex;
-                gap: 22px;
-            }
-            footer button {
-                border: 0;
-                background: none;
-                color: var(--muted);
-                padding: 0;
-                cursor: pointer;
-                font-size: 10px;
-            }
-            footer a:hover,
-            footer button:hover {
-                color: var(--indigo);
-            }
-            .footer-middle {
-                font: italic 16px var(--serif);
             }
             @media (min-width: 1400px) {
                 .hero {
@@ -1327,9 +1286,6 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                 }
                 h2 {
                     font-size: 34px;
-                }
-                .footer-middle {
-                    display: none;
                 }
             }
             @media (max-width: 580px) {
@@ -1439,16 +1395,6 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                     font-size: 8px;
                 }
                 footer {
-                    align-items: start;
-                    gap: 15px;
-                    font-size: 9px;
-                }
-                footer div {
-                    flex-direction: column;
-                    gap: 12px;
-                }
-                footer button {
-                    text-align: right;
                     font-size: 9px;
                 }
             }
