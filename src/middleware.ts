@@ -9,6 +9,11 @@ import {
 const LOCALE_COOKIE = "locale";
 
 export const onRequest = defineMiddleware(async (context, next) => {
+    // The shared calendar response must be independent of locale cookies.
+    if (context.url.pathname.replace(/\/$/, "") === "/api/github-contributions") {
+        return next();
+    }
+
     const cookieValue = context.cookies.get(LOCALE_COOKIE)?.value;
     let locale: Locale = defaultLocale;
 

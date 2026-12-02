@@ -6,6 +6,7 @@ import latent from "../assets/projectImages/latentSpace.png";
 import aquarium from "../assets/projectImages/proceduralAquarium.png";
 import relativismo from "../assets/blogHovers/relativismo-llm.jpg";
 import PrototypeReveal from "../components/PrototypeReveal.astro";
+import GitHubContributions from "../components/GitHubContributions.astro";
 const rings = Array.from({ length: 30 }, (_, i) => i);
 const stackIcons = import.meta.glob("/src/assets/SVGs/*.svg", {
     query: "?raw",
@@ -34,7 +35,7 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
             Saltar al contenido
         </a>
         <div class="shell">
-            <header>
+            <header class="site-header">
                 <a class="identity" href="#">
                     <span class="seal">eg.</span>
                     <span>
@@ -619,6 +620,7 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                             </div>
                         </div>
                     </div>
+                    <GitHubContributions />
                 </section>
                 <section id="sobre-mi" class="about">
                     <div>
@@ -778,7 +780,7 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
             .skip:focus {
                 top: 0;
             }
-            header {
+            .site-header {
                 height: 112px;
                 border-bottom: 1px solid var(--line);
                 display: flex;
@@ -1285,7 +1287,7 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                 .shell {
                     padding: 0 25px;
                 }
-                header {
+                .site-header {
                     height: 95px;
                 }
                 nav {

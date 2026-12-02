@@ -1,0 +1,31 @@
+<div class="calendar-tooltip" data-calendar-tooltip hidden aria-hidden="true">
+    <span data-tooltip-date></span>
+    <strong data-tooltip-count></strong>
+</div>
+
+<style>
+    .calendar-tooltip {
+        position: fixed;
+        z-index: 20;
+        max-width: calc(100vw - 20px);
+        padding: 8px 11px;
+        border: 1px solid color-mix(in srgb, var(--indigo) 40%, var(--line));
+        border-radius: 6px;
+        background: var(--bg);
+        box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
+        pointer-events: none;
+    }
+
+    [data-tooltip-date] {
+        display: block;
+        color: var(--indigo);
+        font: 10px/1.5 var(--mono);
+    }
+
+    [data-tooltip-count] {
+        display: block;
+        margin-top: 2px;
+        color: var(--ink);
+        font: 600 12px/1.4 var(--sans);
+    }
+</style>
