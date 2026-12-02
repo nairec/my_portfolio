@@ -1,0 +1,41 @@
+<style is:global>
+    @media (prefers-reduced-motion: no-preference) {
+        .prototype-reveal-pending {
+            opacity: 0;
+            transform: translateY(1.25rem);
+            transition: opacity 650ms cubic-bezier(.22, 1, .36, 1), transform 650ms cubic-bezier(.22, 1, .36, 1);
+        }
+        .prototype-reveal-pending.prototype-reveal-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+<script>
+    const selector = ".work .section-heading, .projects > article, .notes .section-heading, .notes .note, .toolkit .section-heading, .toolkit-group, .about, .closing, .journal-hero, .journal-year > h2, .journal-entry, .projects-heading, .project-group h2, .project-tag-wrapper, .library, .book-detail";
+    let observer: IntersectionObserver | undefined;
+
+    function initPrototypeReveal() {
+        observer?.disconnect();
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+        observer = new IntersectionObserver((entries, currentObserver) => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                entry.target.classList.add("prototype-reveal-visible");
+                currentObserver.unobserve(entry.target);
+            }
+        }, { threshold: 0, rootMargin: "0px 0px -5% 0px" });
+        document.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+            if (element.classList.contains("prototype-reveal-visible")) return;
+            const rect = element.getBoundingClientRect();
+            if (rect.width && rect.height && rect.top >= window.innerHeight) {
+                element.classList.add("prototype-reveal-pending");
+                observer?.observe(element);
+            }
+        });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initPrototypeReveal, { once: true });
+    else initPrototypeReveal();
+    document.addEventListener("astro:page-load", initPrototypeReveal);
+    document.addEventListener("astro:before-swap", () => observer?.disconnect());
+</script>

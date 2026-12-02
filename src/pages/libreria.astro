@@ -1,0 +1,82 @@
+---
+import "@fontsource-variable/cormorant";
+import "@fontsource-variable/plus-jakarta-sans";
+import books from "../books.json";
+import PrototypeReveal from "../components/PrototypeReveal.astro";
+---
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex,nofollow" />
+        <title>Librería — Eric Garcia</title>
+    </head>
+    <body>
+        <PrototypeReveal />
+        <div class="paper" aria-hidden="true"></div>
+        <a class="skip" href="#contenido">Saltar al contenido</a>
+        <div class="shell">
+            <header>
+                <a class="identity" href="/prototipo"><span class="seal">eg.</span><span>Eric Garcia<span class="identity-sub">ESTUDIO DIGITAL</span></span></a>
+                <nav aria-label="Navegación principal">
+                    <a href="/proyectos_prototipo">Proyectos</a><a href="/blog_prototipo">Cuaderno</a><a href="/libreria" aria-current="page">Librería</a><a href="/prototipo#sobre-mi">Sobre mí</a><a class="contact-nav" href="mailto:irecgc@gmail.com">Hablemos ↗</a>
+                </nav>
+            </header>
+            <main id="contenido">
+                <div class="intro">
+                    <p class="eyebrow">ENTRE PÁGINAS / LIBRERÍA</p>
+                    <h1>Libros que dejan <em>huella.</em></h1>
+                    <p>Algunas lecturas que han influido en mi forma de pensar y trabajar.</p>
+                </div>
+                {books.length ? (
+                    <section class="library" aria-label="Libros">
+                        <div class="shelf-heading"><p class="eyebrow">SELECCIONA UN LIBRO</p><div class="controls"><button type="button" data-direction="-1" aria-label="Libro anterior">←</button><button type="button" data-direction="1" aria-label="Libro siguiente">→</button></div></div>
+                        <div class="shelf" aria-label="Carrusel de libros">
+                            {books.map((book, index) => (
+                                <button type="button" class:list={["book", { "is-selected": index === 0 }]} data-book-index={index} aria-pressed={index === 0 ? "true" : "false"} aria-label={`${book.title}, ${book.author}`}>
+                                    {book.cover ? <img src={book.cover} alt="" loading="lazy" /> : <span class="book-placeholder"><span>LECTURA / {String(index + 1).padStart(2, "0")}</span><strong>{book.title}</strong><span>{book.author}</span></span>}
+                                </button>
+                            ))}
+                        </div>
+                        <div class="book-detail" aria-live="polite" aria-atomic="true">
+                            <p class="eyebrow">LECTURA SELECCIONADA</p>
+                            <h2 id="book-title">{books[0].title}</h2>
+                            <p id="book-author" class="author">{books[0].author}</p>
+                            <p id="book-opinion">{books[0].opinion}</p>
+                        </div>
+                        <p class="example-note">Contenido de ejemplo: sustituye los libros y opiniones en books.json.</p>
+                    </section>
+                ) : <p class="empty">Próximamente compartiré aquí mis lecturas.</p>}
+            </main>
+            <footer><span>Hecho con 🖤 y intención por Eric Garcia (yo :)</span><a href="/prototipo">Volver al inicio ↗</a></footer>
+        </div>
+        <script define:vars={{ books }}>
+            const buttons = [...document.querySelectorAll('.book')];
+            let selected = 0;
+            function selectBook(index) {
+                if (!buttons.length) return;
+                selected = (index + buttons.length) % buttons.length;
+                buttons.forEach((button, i) => {
+                    button.classList.toggle('is-selected', i === selected);
+                    button.setAttribute('aria-pressed', String(i === selected));
+                });
+                document.getElementById('book-title').textContent = books[selected].title;
+                document.getElementById('book-author').textContent = books[selected].author;
+                document.getElementById('book-opinion').textContent = books[selected].opinion;
+                buttons[selected].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest', inline: 'nearest' });
+            }
+            buttons.forEach((button, index) => button.addEventListener('click', () => selectBook(index)));
+            document.querySelectorAll('[data-direction]').forEach(button => button.addEventListener('click', () => selectBook(selected + Number(button.dataset.direction))));
+        </script>
+    </body>
+</html>
+<style>
+    :root{color-scheme:dark;--bg:#1c1b19;--ink:#e8e3d9;--muted:#aca79d;--indigo:#aaa7ec;--line:#3a3835;--serif:'Cormorant Variable',Georgia,serif;--sans:'Plus Jakarta Sans Variable',sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px var(--sans);-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:focus-visible{outline:2px solid var(--indigo);outline-offset:5px}.shell{position:relative;z-index:1;max-width:1180px;margin:auto;padding:0 48px}.paper{position:fixed;inset:0;pointer-events:none;opacity:.25;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.22' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}.paper::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#a995ee0d 0 1px,transparent 1px 3px,#96b6ab08 3px 4px,transparent 4px 6px),repeating-linear-gradient(0deg,transparent 0 3px,#0002 3px 4px)}.skip{position:absolute;top:-80px;z-index:3;padding:15px;background:var(--bg)}.skip:focus{top:0}
+    header{height:112px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.identity{display:flex;align-items:center;gap:14px;font-size:15px}.seal{font:italic 38px var(--serif);color:var(--indigo);border:1px solid #65617e;width:53px;height:53px;display:grid;place-content:center;border-radius:50%;padding-bottom:6px}.identity-sub{display:block;font:9px var(--mono);letter-spacing:2px;margin-top:8px;color:var(--muted)}nav{display:flex;gap:30px;font-size:12px}nav a:hover,nav a[aria-current],.contact-nav{color:var(--indigo)}
+    .intro{padding:90px 0 60px;border-bottom:1px solid var(--line)}.eyebrow{font:10px/1.6 var(--mono);letter-spacing:1.8px;color:var(--muted);margin:0 0 20px}h1{font:500 clamp(48px,6vw,76px)/1.02 var(--serif);letter-spacing:-1.8px;margin:0 0 25px}em{color:var(--indigo);font-weight:450}.intro>p:last-child,.book-detail>p:last-child,.empty{color:var(--muted);line-height:1.95;max-width:560px}.library{padding:60px 0 80px}.shelf-heading{display:flex;justify-content:space-between;align-items:center}.controls{display:flex;gap:10px}.controls button{background:none;border:1px solid var(--line);color:var(--ink);width:36px;height:36px;cursor:pointer}.controls button:hover{border-color:var(--indigo);color:var(--indigo)}.shelf{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x proximity;padding:12px 4px 26px;scrollbar-width:thin;scrollbar-color:#65617e transparent}.book{position:relative;flex:0 0 clamp(140px,19vw,205px);aspect-ratio:2/3;padding:0;border:1px solid var(--line);background:#292733;color:var(--ink);cursor:pointer;scroll-snap-align:start;transition:border-color .25s,transform .25s}.book:hover,.book.is-selected{border-color:var(--indigo);transform:translateY(-4px)}.book img{width:100%;height:100%;object-fit:cover}.book-placeholder{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:18px;text-align:left;color:var(--muted);font:9px var(--mono);letter-spacing:1px}.book-placeholder strong{color:var(--ink);font:500 27px/1.05 var(--serif);letter-spacing:0}.book-detail{border-top:1px solid var(--line);padding:40px 0 0;min-height:210px}.book-detail h2{font:500 39px/1.1 var(--serif);margin:0 0 8px}.book-detail .author{color:var(--indigo);font:10px var(--mono);letter-spacing:1px}.example-note{color:var(--muted);font:10px/1.6 var(--mono)}footer{border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;padding:26px 0 32px;color:var(--muted);font:10px var(--mono)}footer a:hover{color:var(--indigo)}
+    @media(max-width:800px){.shell{padding:0 25px}header{height:95px}nav{gap:17px;font-size:11px}.intro{padding:60px 0 45px}}
+    @media(max-width:580px){.shell{padding:0 22px}.identity{font-size:13px}.seal{width:42px;height:42px;font-size:31px}.identity-sub{font-size:8px;letter-spacing:1px}nav{gap:12px}nav a:nth-child(4),.contact-nav{display:none}.intro h1{font-size:50px}.book{flex-basis:145px}.shelf{gap:16px}.library{padding:45px 0 60px}footer{font-size:9px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+</style>

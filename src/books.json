@@ -1,0 +1,5 @@
+[
+  { "id": "ejemplo-1", "title": "Título del libro", "author": "Autor o autora", "cover": "", "opinion": "Añade aquí tu opinión sobre el libro y cómo ha influido en tu forma de trabajar." },
+  { "id": "ejemplo-2", "title": "Otro libro", "author": "Autor o autora", "cover": "", "opinion": "Añade aquí tu opinión sobre este libro y lo que te ha aportado." },
+  { "id": "ejemplo-3", "title": "Un tercer libro", "author": "Autor o autora", "cover": "", "opinion": "Añade aquí tu opinión y explica cómo te ha influido este libro." }
+]

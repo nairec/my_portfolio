@@ -1,0 +1,130 @@
+---
+import { ClientRouter } from "astro:transitions";
+import PrototypeReveal from "../components/PrototypeReveal.astro";
+import "../styles/global.css";
+import "@fontsource-variable/cormorant";
+import "@fontsource-variable/plus-jakarta-sans";
+import CategoryFilter from "../components/CategoryFilter.astro";
+import ProjectTag from "../components/ProjectTag.astro";
+import projectsData from "../projectsList.json";
+import { getTranslations } from "../i18n";
+import type { Project } from "../types/types";
+
+const t = getTranslations(Astro.locals.locale);
+const projects = [...(projectsData as Project[])].sort((a, b) => b.year - a.year);
+const featuredSlugs = ["aethertype", "latentspace"];
+const groups = [
+    { title: "Proyectos destacados", items: projects.filter((project) => featuredSlugs.includes(project.slug)) },
+    { title: "Archivo de proyectos", items: projects.filter((project) => !featuredSlugs.includes(project.slug)) },
+];
+---
+<!doctype html>
+<html lang={Astro.locals.locale}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex,nofollow" />
+        <title>Proyectos — Eric Garcia</title>
+        <ClientRouter />
+    </head>
+    <body class="prototype-projects">
+        <PrototypeReveal />
+        <div class="paper" aria-hidden="true"></div>
+        <a class="skip" href="#main-content">Saltar al contenido</a>
+        <div class="shell">
+            <header class="prototype-header">
+                <a class="identity" href="/prototipo"><span class="seal">eg.</span><span>Eric Garcia<span class="identity-sub">ESTUDIO DIGITAL</span></span></a>
+                <nav aria-label="Navegación principal">
+                    <a href="/proyectos_prototipo" aria-current="page">Proyectos</a>
+                    <a href="/blog_prototipo">Cuaderno</a>
+                    <a href="/libreria">Librería</a>
+                    <a href="/prototipo#sobre-mi">Sobre mí</a>
+                    <a href="mailto:irecgc@gmail.com">Hablemos ↗</a>
+                </nav>
+            </header>
+            <main id="main-content">
+                <div class="projects-heading">
+                    <p class="eyebrow">01 / TRABAJO SELECCIONADO</p>
+                    <h1>{t.projects.title}</h1>
+                    <CategoryFilter labels={t.projects.categories} ariaLabel={t.a11y.categoryFilter} />
+                </div>
+                <div id="projects-grid">
+                    {groups.map((group, groupIndex) => (
+                      <section class:list={["project-group", groupIndex === 0 ? "project-group--featured" : "project-group--archive"]}>
+                        <h2>{group.title}</h2>
+                        <div class="project-group__items">
+                        {group.items.map((project) => (
+                        <div class="project-tag-wrapper" data-categories={project.categories.join(",")}>
+                            <ProjectTag name={project.name} desc={t.projects.descriptions[project.slug]} link={project.link} imgPath={project.imgPath} imgObjectPosition={project.imgObjectPosition} stack={project.stack} year={project.year} articlePath={project.articlePath} />
+                        </div>
+                        ))}
+                        </div>
+                      </section>
+                    ))}
+                </div>
+            </main>
+            <footer><span>Hecho con 🖤 y intención por Eric Garcia (yo :)</span><a href="/prototipo">Volver al inicio ↗</a></footer>
+        </div>
+    </body>
+</html>
+<style is:global>
+    body.prototype-projects { --color-accent:#aaa7ec; --color-accent-hover:#d2cff5; --color-ink:#e8e3d9; --color-muted:#aca79d; --color-bio:#aca79d; --color-surface-border:#3a3835; background:#1c1b19; color:#e8e3d9; font-family:"Plus Jakarta Sans Variable",sans-serif; }
+    .prototype-projects .paper { position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.25; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.22' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+    .prototype-projects .paper::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,#a995ee0d 0 1px,transparent 1px 3px,#96b6ab08 3px 4px,transparent 4px 6px),repeating-linear-gradient(0deg,transparent 0 3px,#0002 3px 4px); }
+    .prototype-projects .shell { position:relative; z-index:1; max-width:1180px; padding:0 48px; margin:auto; }
+    .prototype-projects a { text-decoration:none; }
+    .prototype-projects .prototype-header { height:112px; border-bottom:1px solid #3a3835; display:flex; align-items:center; justify-content:space-between; }
+    .prototype-projects .identity { display:flex; align-items:center; gap:14px; font-size:15px; }
+    .prototype-projects .seal { font:italic 38px "Cormorant Variable",serif; color:#aaa7ec; border:1px solid #65617e; width:53px; height:53px; display:grid; place-content:center; border-radius:50%; padding-bottom:6px; }
+    .prototype-projects .identity-sub { display:block; font:9px monospace; letter-spacing:2px; margin-top:8px; color:#aca79d; }
+    .prototype-projects nav { display:flex; gap:30px; font-size:12px; }
+    .prototype-projects nav a:hover, .prototype-projects nav a[aria-current], .prototype-projects footer a:hover { color:#aaa7ec; }
+    .prototype-projects .projects-heading { padding:80px 12px 20px; }
+    .prototype-projects .eyebrow { color:#aca79d; font:10px/1.6 monospace; letter-spacing:1.8px; margin:0 0 20px; }
+    .prototype-projects h1 { font:500 clamp(48px,6vw,76px)/1.02 "Cormorant Variable",serif; letter-spacing:-1.8px; }
+    .prototype-projects #category-filter { color:#e8e3d9; }
+    .prototype-projects .category-btn.is-active { color:#aaa7ec; }
+    .prototype-projects .category-indicator { background:#aaa7ec; }
+    .prototype-projects #projects-grid { padding-bottom:80px; }
+    .prototype-projects .project-group { margin-top:36px; }
+    .prototype-projects .project-group h2 { margin:0 0 20px; color:#aca79d; font:10px/1.6 monospace; letter-spacing:1.5px; text-transform:uppercase; }
+    .prototype-projects .project-tag-wrapper { padding:24px 0; border-top:1px solid #3a3835; }
+    .prototype-projects .project-card { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:36px; align-content:start; }
+    .prototype-projects .project-card > div:nth-child(1) { grid-column:2; }
+    .prototype-projects .project-card > div:nth-child(2) { grid-column:1; grid-row:1 / span 3; }
+    .prototype-projects .project-card > div:nth-child(3), .prototype-projects .project-card > div:nth-child(4) { grid-column:2; }
+    .prototype-projects .project-group--archive .project-card { grid-template-columns:minmax(120px, 240px) minmax(0, 1fr); }
+    .prototype-projects .project-group--archive .project-card-title { font-size:25px; }
+    .prototype-projects .project-card { border:0; padding:0; background:transparent; backdrop-filter:none; box-shadow:none; gap:1rem; }
+    .prototype-projects .project-card-shell:hover .project-card { transform:none; }
+    .prototype-projects .project-card-title { color:#e8e3d9; font:500 29px/1.15 "Cormorant Variable",serif; }
+    .prototype-projects .project-card-shell:hover .project-card-title { color:#aaa7ec; transform:none; }
+    .prototype-projects .project-card-title::before, .prototype-projects .project-card-eye { display:none; }
+    .prototype-projects .project-card > div:nth-child(2) { box-shadow:0 20px 24px -18px #000; --tw-ring-shadow:0 0 #0000; border-radius:0; }
+    .prototype-projects .project-desc { color:#aca79d; }
+    .prototype-projects .project-card [class*="text-cyan"] { color:#aaa7ec; border-color:#65617e; }
+    .prototype-projects footer { border-top:1px solid #3a3835; display:flex; justify-content:space-between; gap:20px; padding:26px 0 32px; color:#aca79d; font:10px monospace; }
+    .prototype-projects .skip { position:absolute; top:-80px; z-index:10; background:#1c1b19; padding:15px; }
+    .prototype-projects .skip:focus { top:0; }
+    @media(max-width:800px) { .prototype-projects .shell { padding:0 25px; } .prototype-projects .prototype-header { height:95px; } .prototype-projects nav { gap:17px; } }
+    @media(max-width:580px) { .prototype-projects .shell { padding:0 22px; } .prototype-projects nav a:nth-child(n+4) { display:none; } .prototype-projects .projects-heading { padding-top:48px; } .prototype-projects .project-card, .prototype-projects .project-group--archive .project-card { display:flex; } .prototype-projects .project-card > div:nth-child(2) { order:-1; } }
+</style>
+<script>
+    import autoAnimate from "@formkit/auto-animate";
+    import { ALL_CATEGORY, categoryFilter } from "../projects.js";
+    document.addEventListener("astro:page-load", () => {
+        const grid = document.getElementById("projects-grid");
+        grid?.querySelectorAll<HTMLElement>(".project-group__items").forEach((items) => autoAnimate(items, { duration: 250 }));
+        categoryFilter.subscribe((value) => {
+            document.querySelectorAll<HTMLElement>(".project-tag-wrapper").forEach((el) => {
+                const visible = value === ALL_CATEGORY || (el.dataset.categories?.split(",").includes(value) ?? false);
+                el.classList.toggle("hidden", !visible);
+                if (visible) el.removeAttribute("aria-hidden");
+                else el.setAttribute("aria-hidden", "true");
+            });
+            grid?.querySelectorAll<HTMLElement>(".project-group").forEach((group) => {
+                group.hidden = !group.querySelector(".project-tag-wrapper:not(.hidden)");
+            });
+        });
+    });
+</script>

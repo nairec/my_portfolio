@@ -1,0 +1,613 @@
+---
+import { getCollection } from "astro:content";
+import PrototypeReveal from "../components/PrototypeReveal.astro";
+import { getImage } from "astro:assets";
+import "@fontsource-variable/cormorant";
+import "@fontsource-variable/plus-jakarta-sans";
+import { getTranslations } from "../i18n";
+import { BLOG_IMAGE_WIDTH, IMAGE_QUALITY } from "../lib/imageOptimization";
+
+const locale = Astro.locals.locale;
+const t = getTranslations(locale);
+const isDev = import.meta.env.DEV;
+
+const posts = (await getCollection("blogs"))
+    .filter((post) => isDev || !post.data.draft)
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const preparedPosts = await Promise.all(
+    posts.map(async (post, index) => ({
+        post,
+        index,
+        hoverSrc: post.data.hoverImage
+            ? (
+                  await getImage({
+                      src: post.data.hoverImage,
+                      width: BLOG_IMAGE_WIDTH,
+                      quality: IMAGE_QUALITY,
+                  })
+              ).src
+            : undefined,
+    })),
+);
+
+const yearGroups: {
+    year: number;
+    items: typeof preparedPosts;
+}[] = [];
+
+for (const item of preparedPosts) {
+    const year = item.post.data.pubDate.getFullYear();
+    const last = yearGroups.at(-1);
+    if (last?.year === year) last.items.push(item);
+    else yearGroups.push({ year, items: [item] });
+}
+---
+
+<!doctype html>
+<html lang={locale}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex,nofollow" />
+        <meta
+            name="description"
+            content="Cuaderno de Eric Garcia: notas, experimentos y preguntas sobre tecnología."
+        />
+        <title>Cuaderno — Eric Garcia</title>
+    </head>
+    <body>
+        <PrototypeReveal />
+        <div class="paper" aria-hidden="true"></div>
+        <a class="skip" href="#contenido">
+            Saltar al contenido
+        </a>
+        <div class="shell">
+            <header>
+                <a class="identity" href="/prototipo">
+                    <span class="seal">eg.</span>
+                    <span>
+                        Eric Garcia
+                        <span class="identity-sub">ESTUDIO DIGITAL</span>
+                    </span>
+                </a>
+                <nav aria-label="Navegación principal">
+                    <a href="/proyectos_prototipo">Proyectos</a>
+                    <a class="active-nav" href="/blog_prototipo">
+                        Cuaderno
+                    </a>
+                    <a href="/libreria">Librería</a>
+                    <a href="/prototipo#sobre-mi">Sobre mí</a>
+                    <a class="contact-nav" href="mailto:irecgc@gmail.com">
+                        Hablemos <span aria-hidden="true">↗</span>
+                    </a>
+                </nav>
+            </header>
+
+            <main id="contenido">
+                <section class="journal-hero" aria-labelledby="journal-title">
+                    <p class="eyebrow">02 / CUADERNO ABIERTO</p>
+                    <h1 id="journal-title">
+                        Aprender también es <em>escribir.</em>
+                    </h1>
+                    <p class="journal-intro">
+                        Notas sobre desarrollo, inteligencia artificial y las
+                        preguntas que me aparecen al intentar comprender cómo
+                        funcionan las cosas.
+                    </p>
+                </section>
+
+                <section class="journal" aria-label={t.blog.heading}>
+                    {preparedPosts.length === 0 ? (
+                        <p class="empty">{t.blog.empty}</p>
+                    ) : (
+                        yearGroups.map((group) => (
+                            <section
+                                class="journal-year"
+                                aria-labelledby={`year-${group.year}`}
+                            >
+                                <h2 id={`year-${group.year}`}>{group.year}</h2>
+                                <div
+                                    class="journal-year__rule"
+                                    aria-hidden="true"
+                                ></div>
+                                <div class="journal-year__posts">
+                                    {group.items.map(
+                                        ({ post, index, hoverSrc }) => (
+                                            <article
+                                                class:list={[
+                                                    "journal-entry",
+                                                    hoverSrc &&
+                                                        "journal-entry--media",
+                                                ]}
+                                                style={
+                                                    hoverSrc
+                                                        ? `--entry-image: url('${hoverSrc}')`
+                                                        : undefined
+                                                }
+                                            >
+                                                <a
+                                                    class="journal-entry__link"
+                                                    href={`/blog/${post.id}`}
+                                                    aria-label={`Leer ${post.data.title}`}
+                                                >
+                                                    {hoverSrc && (
+                                                        <span
+                                                            class="journal-entry__media"
+                                                            aria-hidden="true"
+                                                        ></span>
+                                                    )}
+                                                    <div class="journal-entry__date">
+                                                        <time
+                                                            datetime={post.data.pubDate.toISOString()}
+                                                        >
+                                                            {post.data.pubDate.toLocaleDateString(
+                                                                locale,
+                                                                {
+                                                                    day: "2-digit",
+                                                                    month: "short",
+                                                                },
+                                                            )}
+                                                        </time>
+                                                        <span>
+                                                            {String(
+                                                                index + 1,
+                                                            ).padStart(2, "0")}
+                                                        </span>
+                                                    </div>
+                                                    <div class="journal-entry__body">
+                                                        <h3>
+                                                            {post.data.title}
+                                                        </h3>
+                                                        <p>
+                                                            {
+                                                                post.data
+                                                                    .description
+                                                            }
+                                                        </p>
+                                                        {post.data.tags.length >
+                                                            0 && (
+                                                            <div
+                                                                class="journal-entry__tags"
+                                                                aria-hidden="true"
+                                                            >
+                                                                {post.data.tags.map(
+                                                                    (
+                                                                        tag,
+                                                                        tagIndex,
+                                                                    ) => (
+                                                                        <span>
+                                                                            {
+                                                                                tag
+                                                                            }
+                                                                            {tagIndex <
+                                                                                post
+                                                                                    .data
+                                                                                    .tags
+                                                                                    .length -
+                                                                                    1 && (
+                                                                                <b>
+                                                                                    ·
+                                                                                </b>
+                                                                            )}
+                                                                        </span>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <span
+                                                        class="journal-entry__arrow"
+                                                        aria-hidden="true"
+                                                    >
+                                                        ↗
+                                                    </span>
+                                                </a>
+                                            </article>
+                                        ),
+                                    )}
+                                </div>
+                            </section>
+                        ))
+                    )}
+                </section>
+            </main>
+
+            <footer>
+                <span>Hecho con 🖤 y intención por Eric Garcia (yo :)</span>
+                <a href="/prototipo">Versión principal ↗</a>
+            </footer>
+        </div>
+    </body>
+</html>
+
+<style>
+    :root {
+        color-scheme: dark;
+        --bg: #1c1b19;
+        --ink: #e8e3d9;
+        --muted: #aca79d;
+        --indigo: #aaa7ec;
+        --line: #3a3835;
+        --serif: "Cormorant Variable", Georgia, serif;
+        --sans: "Plus Jakarta Sans Variable", sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+    html {
+        scroll-behavior: smooth;
+    }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+    }
+    a {
+        color: inherit;
+        text-decoration: none;
+    }
+    a:focus-visible {
+        outline: 2px solid var(--indigo);
+        outline-offset: 6px;
+    }
+    .paper {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: -1;
+        opacity: 0.22;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.22' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+    }
+    .paper::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+            90deg,
+            #a995ee0d 0 1px,
+            transparent 1px 3px,
+            #96b6ab08 3px 4px,
+            transparent 4px 6px
+        );
+    }
+    .skip {
+        position: absolute;
+        top: -80px;
+        padding: 15px;
+        background: var(--bg);
+        z-index: 5;
+    }
+    .skip:focus {
+        top: 0;
+    }
+    .shell {
+        max-width: 1180px;
+        padding: 0 48px;
+        margin: auto;
+    }
+    header {
+        height: 112px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .identity {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 15px;
+    }
+    .seal {
+        font: italic 38px var(--serif);
+        color: var(--indigo);
+        border: 1px solid #65617e;
+        width: 53px;
+        height: 53px;
+        display: grid;
+        place-content: center;
+        border-radius: 50%;
+        padding-bottom: 6px;
+    }
+    .identity-sub {
+        display: block;
+        font: 9px var(--mono);
+        letter-spacing: 2px;
+        margin-top: 8px;
+        color: var(--muted);
+    }
+    nav {
+        display: flex;
+        gap: 30px;
+        font-size: 12px;
+    }
+    nav a {
+        position: relative;
+    }
+    nav a::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -8px;
+        height: 1px;
+        background: var(--indigo);
+        opacity: 0.85;
+        transform: scaleX(0);
+        transform-origin: center;
+        transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    nav a:hover,
+    nav a.active-nav,
+    .contact-nav {
+        color: var(--indigo);
+    }
+    nav a:hover::after,
+    nav a:focus-visible::after,
+    nav a.active-nav::after {
+        transform: scaleX(1);
+    }
+    .contact-nav span {
+        margin-left: 10px;
+    }
+    .journal-hero {
+        padding: 92px 0 70px;
+        border-bottom: 1px solid var(--line);
+    }
+    .eyebrow {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font: 10px/1.6 var(--mono);
+        letter-spacing: 1.8px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+        margin-top: 0;
+    }
+    h1 {
+        max-width: 700px;
+        margin-bottom: 25px;
+        font: 500 clamp(48px, 6vw, 76px)/1.02 var(--serif);
+        letter-spacing: -1.8px;
+    }
+    em {
+        color: var(--indigo);
+        font-weight: 450;
+    }
+    .journal-intro {
+        max-width: 520px;
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.95;
+    }
+    .journal {
+        padding: 70px 0 90px;
+    }
+    .journal-year {
+        display: grid;
+        grid-template-columns: 4rem 1px 1fr;
+        gap: 0 1.25rem;
+        align-items: stretch;
+        margin-bottom: 65px;
+    }
+    .journal-year:last-child {
+        margin-bottom: 0;
+    }
+    .journal-year > h2 {
+        margin: 0;
+        color: var(--muted);
+        font: 10px var(--mono);
+        letter-spacing: 1.5px;
+    }
+    .journal-year__rule {
+        background: var(--line);
+    }
+    .journal-year__posts {
+        min-width: 0;
+    }
+    .journal-entry {
+        position: relative;
+        overflow: visible;
+    }
+    .journal-entry__link {
+        position: relative;
+        display: grid;
+        grid-template-columns: 94px 1fr 18px;
+        gap: 18px;
+        align-items: start;
+        min-height: 150px;
+        padding: 25px 0;
+        overflow: hidden;
+    }
+    .journal-entry__media {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+            linear-gradient(#1c1b1990, #1c1b19b8),
+            var(--entry-image) center / cover no-repeat;
+        clip-path: inset(100% 0 0 0);
+        transition: clip-path 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .journal-entry__link:hover .journal-entry__media,
+    .journal-entry__link:focus-visible .journal-entry__media {
+        clip-path: inset(0);
+    }
+    .journal-entry__date,
+    .journal-entry__body,
+    .journal-entry__arrow {
+        position: relative;
+        z-index: 1;
+    }
+    .journal-entry__date {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        color: var(--muted);
+        font: 9px/1.4 var(--mono);
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+    }
+    .journal-entry__date span {
+        color: var(--indigo);
+    }
+    .journal-entry__body h3 {
+        margin: 0 0 8px;
+        font: 500 31px/1.1 var(--serif);
+        transition: color 0.2s ease;
+    }
+    .journal-entry__link:hover h3,
+    .journal-entry__link:focus-visible h3 {
+        color: var(--indigo);
+    }
+    .journal-entry__body p {
+        max-width: 620px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.8;
+    }
+    .journal-entry__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+        color: var(--indigo);
+        font: 9px var(--mono);
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+    }
+    .journal-entry__tags b {
+        padding-left: 8px;
+        color: var(--muted);
+        font-weight: 400;
+    }
+    .journal-entry__arrow {
+        color: var(--indigo);
+        font-size: 17px;
+    }
+    .empty {
+        color: var(--muted);
+    }
+    footer {
+        border-top: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 26px 0 32px;
+        color: var(--muted);
+        font: 10px var(--mono);
+    }
+    footer a:hover {
+        color: var(--indigo);
+    }
+    .footer-middle {
+        font: italic 16px var(--serif);
+    }
+    @media (max-width: 800px) {
+        .shell {
+            padding: 0 25px;
+        }
+        header {
+            height: 95px;
+        }
+        nav {
+            gap: 17px;
+        }
+        nav a {
+            font-size: 11px;
+        }
+        .journal-hero {
+            padding: 60px 0 50px;
+        }
+        .journal {
+            padding: 50px 0 65px;
+        }
+        .journal-year {
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+        .journal-year__rule {
+            display: none;
+        }
+        .journal-year > h2 {
+            margin-bottom: 4px;
+        }
+        .journal-entry__link {
+            grid-template-columns: 78px 1fr 15px;
+            gap: 12px;
+        }
+        .journal-entry__body h3 {
+            font-size: 26px;
+        }
+        .footer-middle {
+            display: none;
+        }
+    }
+    @media (max-width: 580px) {
+        .shell {
+            padding: 0 22px;
+        }
+        .identity {
+            font-size: 13px;
+        }
+        .seal {
+            width: 42px;
+            height: 42px;
+            font-size: 31px;
+        }
+        .identity-sub {
+            font-size: 8px;
+            letter-spacing: 1px;
+        }
+        nav {
+            gap: 15px;
+        }
+        nav a:nth-child(4),
+        .contact-nav {
+            display: none;
+        }
+        h1 {
+            font-size: 52px;
+        }
+        .journal-entry__link {
+            grid-template-columns: 1fr 15px;
+            gap: 10px;
+        }
+        .journal-entry__date {
+            grid-column: 1 / -1;
+            flex-direction: row;
+            justify-content: space-between;
+        }
+        .journal-entry__body h3 {
+            font-size: 25px;
+        }
+        footer {
+            align-items: start;
+            gap: 15px;
+            font-size: 9px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+            transition: none !important;
+            animation: none !important;
+        }
+    }
+</style>
