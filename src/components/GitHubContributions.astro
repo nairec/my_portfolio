@@ -204,9 +204,15 @@ import GitHubCalendarTooltip from "./GitHubCalendarTooltip.astro";
         margin-top: 6px;
         overflow-x: auto;
         padding-bottom: 5px;
+        scrollbar-width: none;
+    }
+    .calendar-scroll::-webkit-scrollbar {
+        display: none;
     }
     .calendar-grid {
         display: grid;
+        min-width: min-content;
+        padding-inline: 5px;
         grid-template-columns: repeat(var(--weeks), minmax(9px, 1fr));
         grid-template-rows: 1.15rem repeat(7, auto);
         gap: 3px;
