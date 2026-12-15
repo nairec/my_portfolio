@@ -6,6 +6,7 @@ import latent from "../assets/projectImages/latentSpace.png";
 import aquarium from "../assets/projectImages/proceduralAquarium.png";
 import relativismo from "../assets/blogHovers/relativismo-llm.jpg";
 import PrototypeReveal from "../components/PrototypeReveal.astro";
+import PrototypePaper from "../components/PrototypePaper.astro";
 import GitHubContributions from "../components/GitHubContributions.astro";
 const rings = Array.from({ length: 30 }, (_, i) => i);
 const stackIcons = import.meta.glob("/src/assets/SVGs/*.svg", {
@@ -30,7 +31,7 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
     </head>
     <body>
         <PrototypeReveal />
-        <div class="paper" aria-hidden="true"></div>
+        <PrototypePaper />
         <a class="skip" href="#contenido">
             Saltar al contenido
         </a>
@@ -47,7 +48,8 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                     <a href="/proyectos_prototipo">Proyectos</a>
                     <a href="/blog_prototipo">Cuaderno</a>
                     <a href="/libreria">Librería</a>
-                    <a href="#sobre-mi">Sobre mí</a>
+                    <a href="/laboratorio">Laboratorio</a>
+                    <a class="about-nav" href="#sobre-mi">Sobre mí</a>
                     <a class="contact-nav" href="mailto:irecgc@gmail.com">
                         Hablemos <span aria-hidden="true">↗</span>
                     </a>
@@ -725,32 +727,6 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                 margin: auto;
                 position: relative;
             }
-            .paper {
-                position: fixed;
-                inset: 0;
-                pointer-events: none;
-                z-index: -1;
-                background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.22' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
-                opacity: 0.25;
-            }
-            .paper::after {
-                content: "";
-                position: absolute;
-                inset: 0;
-                background:
-                    repeating-linear-gradient(
-                        90deg,
-                        #a995ee0d 0 1px,
-                        transparent 1px 3px,
-                        #96b6ab08 3px 4px,
-                        transparent 4px 6px
-                    ),
-                    repeating-linear-gradient(
-                        0deg,
-                        transparent 0 3px,
-                        #0002 3px 4px
-                    );
-            }
             .skip {
                 position: absolute;
                 top: -80px;
@@ -1305,9 +1281,11 @@ const stackIcon = (name: string) => stackIcons[`/src/assets/SVGs/${name}.svg`];
                     letter-spacing: 1px;
                 }
                 nav {
-                    gap: 15px;
+                    gap: 8px 15px;
+                    flex-wrap: wrap;
+                    justify-content: flex-end;
                 }
-                nav a:nth-child(4),
+                .about-nav,
                 .contact-nav {
                     display: none;
                 }

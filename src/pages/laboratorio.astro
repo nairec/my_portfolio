@@ -1,0 +1,277 @@
+---
+import "@fontsource-variable/cormorant";
+import "@fontsource-variable/plus-jakarta-sans";
+import PrototypePaper from "../components/PrototypePaper.astro";
+import { shakespeareModel } from "../lib/textInference";
+import shakespeare from "../assets/laboratorio/shakespeare.png";
+import becquer from "../assets/laboratorio/becquer.png";
+import cervantes from "../assets/laboratorio/cervantes.png";
+
+const models = [
+    {
+        ...shakespeareModel,
+        image: shakespeare,
+        trained: true,
+        description: "Un modelo de lenguaje que he ajustado para continuar textos con una voz inspirada en Shakespeare.",
+        specs: {
+            "Modelo base": "GPT‑2 Small de OpenAI",
+            "Parámetros": "124.439.808",
+            "Arquitectura": "Transformer causal de 12 bloques, con 12 cabezas de atención por bloque y una dimensión interna de 768",
+            "Idioma": "Inglés",
+            "Corpus de ajuste": "Tiny Shakespeare ampliado con obras adicionales, con conjuntos separados de entrenamiento y validación",
+            "Entorno de entrenamiento": "llm.c en C/CUDA, compilado con MSVC y CUDA 13.5 en Windows. Pesos en BF16",
+            "Contexto durante el ajuste": "128 tokens por ventana. El modelo admite hasta 1.024",
+            "Hardware de entrenamiento": "NVIDIA GeForce RTX 4050 Laptop, 6 GB de VRAM",
+            "Hardware recomendado para inferencia": "GPU NVIDIA compatible con CUDA y BF16. Probado en la RTX 4050 Laptop de 6 GB",
+        },
+    },
+    {
+        id: "lil-becquer",
+        name: "lil-Bécquer",
+        image: becquer,
+        trained: false,
+        description: "Un próximo modelo inspirado en la voz íntima de las Rimas y la atmósfera de las Leyendas.",
+        specs: {
+            "Tarea prevista": "Continuación de texto",
+            "Referencia literaria": "Gustavo Adolfo Bécquer",
+        },
+    },
+    {
+        id: "lil-cervantes",
+        name: "lil-Cervantes",
+        image: cervantes,
+        trained: false,
+        description: "Un próximo modelo inspirado en la ironía y la voz narrativa de Cervantes.",
+        specs: {
+            "Tarea prevista": "Continuación de texto",
+            "Referencia literaria": "Miguel de Cervantes",
+        },
+    },
+];
+
+---
+
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="Modelos de lenguaje de Eric Garcia inspirados en voces literarias." />
+        <title>Laboratorio — Eric Garcia</title>
+    </head>
+    <body>
+        <PrototypePaper />
+        <div class="shell">
+            <header class="masthead">
+                <a class="identity" href="/prototipo">
+                    <span class="seal" aria-hidden="true">eg.</span>
+                    Eric Garcia
+                </a>
+                <a class="back-link" href="/prototipo">← Volver al portfolio</a>
+            </header>
+
+            <main>
+                <div class="intro">
+                    <h1>Laboratorio<span>.</span></h1>
+                    <p>Modelos de lenguaje que entreno para continuar textos con distintas voces literarias.</p>
+                </div>
+
+                <section aria-labelledby="modelos">
+                    <h2 id="modelos">Modelos de lenguaje</h2>
+                    <div class="model-layout">
+                        <div class="model-list" role="group" aria-labelledby="modelos">
+                            {models.map((model, index) => (
+                            <button
+                                type="button"
+                                class="model-option"
+                                data-model={model.id}
+                                aria-pressed={index === 0 ? "true" : "false"}
+                                aria-controls={`modelo-${model.id}`}
+                            >
+                                <span class="portrait">
+                                    <img src={model.image.src} width={model.image.width} height={model.image.height} alt="" />
+                                </span>
+                                <span class="model-name">{model.name}</span>
+                                <span class="model-status">{model.trained ? "Modelo entrenado" : "Próximamente"}</span>
+                            </button>
+                            ))}
+                        </div>
+                        <div class="model-details">
+                            {models.map((model, index) => (
+                                <section
+                                    class="model-detail"
+                                    id={`modelo-${model.id}`}
+                                    data-model-detail={model.id}
+                                    aria-labelledby={`specs-${model.id}`}
+                                    hidden={index !== 0}
+                                >
+                                    <h3 id={`specs-${model.id}`}>Especificaciones de {model.name}</h3>
+                                    <p class="model-description">{model.description}</p>
+                                    <dl>
+                                        {Object.entries(model.specs).map(([label, value]) => (
+                                            <div><dt>{label}</dt><dd>{value}</dd></div>
+                                        ))}
+                                    </dl>
+                                    {model.trained && (
+                                        <div class="trial">
+                                            <a class="try-model" href={`/laboratorio/inferencia-texto?modelo=${encodeURIComponent(model.id)}`}>Probar <span aria-hidden="true">↗</span></a>
+                                        </div>
+                                    )}
+                                </section>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </body>
+</html>
+
+<script>
+    const cards = document.querySelectorAll<HTMLButtonElement>("[data-model]");
+    const details = document.querySelectorAll<HTMLElement>("[data-model-detail]");
+
+    for (const card of cards) {
+        card.addEventListener("click", () => {
+            for (const item of cards) {
+                item.setAttribute("aria-pressed", String(item === card));
+            }
+            for (const detail of details) {
+                detail.hidden = detail.dataset.modelDetail !== card.dataset.model;
+            }
+        });
+    }
+</script>
+
+<style is:global>
+    :root {
+        color-scheme: dark;
+        --bg: #1c1b19;
+        --ink: #e8e3d9;
+        --muted: #aca79d;
+        --indigo: #aaa7ec;
+        --line: #3a3835;
+        --serif: "Cormorant Variable", Georgia, serif;
+        --sans: "Plus Jakarta Sans Variable", sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px var(--sans); }
+</style>
+
+<style>
+    .shell { max-width: 1180px; margin: auto; padding: 0 clamp(22px, 5vw, 48px) 72px; }
+    .masthead, .identity, .trial { display: flex; align-items: center; gap: 14px; }
+    .masthead {
+        min-height: 96px;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+    }
+    .identity, .back-link, .try-model { color: inherit; text-decoration: none; }
+    .back-link { color: var(--indigo); text-align: right; }
+    .back-link:hover { text-decoration: underline; }
+    .seal {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding-bottom: 5px;
+        border: 1px solid #65617e;
+        border-radius: 50%;
+        color: var(--indigo);
+        font: italic 34px var(--serif);
+    }
+    .intro { padding: clamp(42px, 8vw, 92px) 0 42px; }
+    h1, h2, h3 { margin: 0; font-family: var(--serif); font-weight: 500; }
+    h1 { font-size: clamp(56px, 9vw, 100px); line-height: .96; letter-spacing: -.035em; }
+    h1 span { color: var(--indigo); }
+    .intro p { color: var(--muted); line-height: 1.7; max-width: 46ch; margin: 18px 0 0; }
+    h2 { font-size: 34px; margin-bottom: 16px; }
+    h3 { font-size: 29px; }
+    .model-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+        align-items: start;
+        gap: clamp(24px, 5vw, 72px);
+    }
+    .model-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+        gap: 8px;
+    }
+    .model-option {
+        display: grid;
+        align-content: start;
+        justify-items: center;
+        gap: 8px;
+        padding: 14px;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        text-align: center;
+        font: inherit;
+        cursor: pointer;
+    }
+    :is(.model-option, a):focus-visible { outline: 2px solid var(--indigo); outline-offset: 4px; }
+    .portrait {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        place-items: center;
+        width: 100%;
+        min-height: 172px;
+        margin-bottom: 6px;
+    }
+    .portrait::before {
+        position: absolute;
+        z-index: -1;
+        inset: 20px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse, #7760a477, transparent 72%);
+        content: "";
+        opacity: 0;
+        transform: scale(.78);
+    }
+    .model-option[aria-pressed="true"] .portrait::before {
+        animation: aura-appear 420ms cubic-bezier(.2, .75, .3, 1) both;
+    }
+    @keyframes aura-appear {
+        from { opacity: 0; transform: scale(.72); }
+        to { opacity: 1; transform: scale(1); }
+    }
+    .portrait img { position: relative; z-index: 0; display: block; width: 120px; height: auto; image-rendering: pixelated; }
+    .model-option[aria-pressed="true"] .portrait img { transform: scale(1.2); }
+    .model-name { font: 600 30px/1 var(--serif); }
+    .model-status { color: var(--indigo); font: 11px var(--mono); }
+    .model-description { max-width: 48ch; margin: 12px 0 0; color: var(--muted); line-height: 1.7; }
+    .model-details { min-width: 0; }
+    .model-detail { padding-top: 4px; }
+    dl {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+        gap: 16px;
+        margin: 16px 0 0;
+    }
+    dt { color: var(--muted); font: 11px/1.5 var(--mono); }
+    dd { margin: 4px 0 0; line-height: 1.5; }
+    .trial { margin-top: 22px; flex-wrap: wrap; color: var(--muted); }
+    .try-model {
+        display: inline-block;
+        padding: 9px 16px;
+        border: 1px solid var(--indigo);
+        border-radius: 4px;
+        background: transparent;
+        color: var(--indigo);
+        font: inherit;
+    }
+    @media (max-width: 720px) {
+        .model-layout { grid-template-columns: 1fr; gap: 30px; }
+        .model-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); }
+        .model-detail { padding-top: 22px; border-top: 1px solid var(--line); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .model-option[aria-pressed="true"] .portrait::before { animation: none; opacity: 1; transform: none; }
+    }
+</style>

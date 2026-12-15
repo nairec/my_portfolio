@@ -1,0 +1,271 @@
+---
+import "@fontsource-variable/cormorant";
+import "@fontsource-variable/plus-jakarta-sans";
+import PrototypePaper from "../../components/PrototypePaper.astro";
+import shakespeareChibi from "../../assets/laboratorio/shakespeare.png";
+import becquerChibi from "../../assets/laboratorio/becquer.png";
+import cervantesChibi from "../../assets/laboratorio/cervantes.png";
+import { maxPromptLength, shakespeareModel } from "../../lib/textInference";
+import { getInferenceUrl } from "../../lib/textInferenceServer";
+
+const models = [
+    { ...shakespeareModel, image: shakespeareChibi },
+    { id: "lil-becquer", name: "lil-Bécquer", image: becquerChibi },
+    { id: "lil-cervantes", name: "lil-Cervantes", image: cervantesChibi },
+];
+const selectedModel = models.find(({ id }) => id === Astro.url.searchParams.get("modelo")) ?? shakespeareModel;
+const available = Boolean(getInferenceUrl());
+---
+
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Prueba de modelo — Laboratorio</title>
+    </head>
+    <body>
+        <PrototypePaper />
+        <main>
+            <a class="back" href="/laboratorio">← Volver al Laboratorio</a>
+            <h1>Prueba de modelo<span>.</span></h1>
+            <div class="model-picker">
+                <button class="model-trigger" type="button" aria-label={`Modelo seleccionado: ${selectedModel.name}. Cambiar modelo`} aria-expanded="false" aria-controls="model-menu">
+                    <img data-selected-image src={selectedModel.image.src} width={selectedModel.image.width} height={selectedModel.image.height} alt={selectedModel.name} />
+                </button>
+                <div class="model-menu" id="model-menu" aria-label="Seleccionar modelo" hidden>
+                    {models.map((model) => (
+                        <button class="model-choice" type="button" data-model-choice={model.id} aria-pressed={model.id === selectedModel.id ? "true" : "false"}>
+                            <img src={model.image.src} width={model.image.width} height={model.image.height} alt="" />
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            <form method="post" data-inference data-available={String(available)}>
+                <input type="hidden" name="model" value={selectedModel.id} />
+                <div class="text-composer">
+                    <textarea id="prompt" name="prompt" rows="1" maxlength={maxPromptLength} required placeholder="Escribe el inicio de un texto en inglés…"></textarea>
+                    <div class="output" data-output aria-live="polite"></div>
+                </div>
+                <div class="actions">
+                    <button type="submit" disabled>Generar continuación</button>
+                    <button type="button" data-stop hidden>Detener</button>
+                </div>
+                <p class="status" role="status">{available ? "" : "La generación de texto todavía no está disponible."}</p>
+            </form>
+        </main>
+    </body>
+</html>
+
+<script>
+    const form = document.querySelector<HTMLFormElement>("[data-inference]")!;
+    const prompt = form.querySelector<HTMLTextAreaElement>("textarea")!;
+    const generate = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    const stop = form.querySelector<HTMLButtonElement>("[data-stop]")!;
+    const status = form.querySelector<HTMLElement>("[role=status]")!;
+    const output = document.querySelector<HTMLElement>("[data-output]")!;
+    const available = form.dataset.available === "true";
+    const modelInput = form.querySelector<HTMLInputElement>('input[name="model"]')!;
+    const modelTrigger = document.querySelector<HTMLButtonElement>(".model-trigger")!;
+    const selectedImage = modelTrigger.querySelector<HTMLImageElement>("[data-selected-image]")!;
+    const modelMenu = document.querySelector<HTMLElement>("#model-menu")!;
+    const modelChoices = modelMenu.querySelectorAll<HTMLButtonElement>("[data-model-choice]");
+    let activeRequest: AbortController | undefined;
+
+    generate.disabled = !available;
+    const resizePrompt = () => {
+        prompt.style.height = "auto";
+        prompt.style.height = `${prompt.scrollHeight}px`;
+    };
+    prompt.addEventListener("input", resizePrompt);
+    resizePrompt();
+    modelTrigger.addEventListener("click", () => {
+        const expanded = modelTrigger.getAttribute("aria-expanded") === "true";
+        modelTrigger.setAttribute("aria-expanded", String(!expanded));
+        modelMenu.hidden = expanded;
+        if (!expanded) modelMenu.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    });
+    for (const choice of modelChoices) {
+        choice.addEventListener("click", () => {
+            const modelId = choice.dataset.modelChoice!;
+            const choiceImage = choice.querySelector<HTMLImageElement>("img")!;
+            const modelName = choice.querySelector<HTMLImageElement>("img")!.alt;
+            modelInput.value = modelId;
+            selectedImage.src = choiceImage.src;
+            selectedImage.alt = modelName;
+            modelTrigger.setAttribute("aria-label", `Modelo seleccionado: ${modelName}. Cambiar modelo`);
+            for (const item of modelChoices) item.setAttribute("aria-pressed", String(item === choice));
+            modelTrigger.setAttribute("aria-expanded", "false");
+            modelMenu.hidden = true;
+            modelTrigger.focus();
+        });
+    }
+    document.addEventListener("pointerdown", (event) => {
+        if (event.target instanceof Node && !event.target.closest(".model-picker")) {
+            modelTrigger.setAttribute("aria-expanded", "false");
+            modelMenu.hidden = true;
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !modelMenu.hidden) {
+            modelTrigger.setAttribute("aria-expanded", "false");
+            modelMenu.hidden = true;
+            modelTrigger.focus();
+        }
+    });
+    stop.addEventListener("click", () => activeRequest?.abort());
+    window.addEventListener("pagehide", () => activeRequest?.abort());
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!available || activeRequest) return;
+        if (!prompt.value.trim()) {
+            status.textContent = "Escribe el inicio de un texto.";
+            prompt.focus();
+            return;
+        }
+
+        const request = new AbortController();
+        activeRequest = request;
+        generate.disabled = true;
+        stop.hidden = false;
+        status.textContent = "Generando…";
+        const continuation = document.createTextNode("");
+        output.replaceChildren(continuation);
+
+        try {
+            const response = await fetch("/api/text-inference", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: new FormData(form).get("model"),
+                    prompt: prompt.value,
+                }),
+                signal: request.signal,
+            });
+            if (!response.ok) {
+                const error = await response.json().catch(() => null);
+                throw new Error(error?.error ?? "No se pudo generar la continuación.");
+            }
+            if (!response.body) throw new Error("El servicio no envió una continuación.");
+
+            const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    continuation.appendData(value);
+                }
+            } finally {
+                reader.releaseLock();
+            }
+            status.textContent = continuation.length ? "Generación completada." : "El servicio devolvió una respuesta vacía.";
+        } catch (error) {
+            status.textContent = request.signal.aborted
+                ? "Generación detenida."
+                : error instanceof Error ? error.message : "No se pudo completar la generación.";
+        } finally {
+            activeRequest = undefined;
+            generate.disabled = false;
+            if (document.activeElement === stop) generate.focus();
+            stop.hidden = true;
+        }
+    });
+</script>
+
+<style is:global>
+    :root {
+        color-scheme: dark;
+        background: #1c1b19;
+        color: #e8e3d9;
+        font: 14px "Plus Jakarta Sans Variable", sans-serif;
+    }
+    body { margin: 0; }
+</style>
+
+<style>
+    main { max-width: 880px; padding: 48px 24px 72px; margin: auto; }
+    .back, h1 span { color: #aaa7ec; }
+    .back { text-underline-offset: 4px; }
+    h1, h2 { font-family: "Cormorant Variable", Georgia, serif; font-weight: 500; }
+    h1 { margin: 32px 0 8px; font-size: clamp(48px, 9vw, 82px); line-height: 1; }
+    h2 { margin: 0 0 12px; font-size: 34px; }
+    .model-picker { position: relative; z-index: 2; display: flex; align-items: center; min-height: 144px; margin: 12px 0 28px; }
+    .model-trigger { display: grid; place-items: center; width: 132px; height: 144px; padding: 8px; border: 0; }
+    .model-trigger:hover { filter: drop-shadow(0 0 12px #7760a477); }
+    .model-trigger img, .model-choice img { display: block; width: 96px; height: auto; image-rendering: pixelated; }
+    .model-menu {
+        position: absolute;
+        top: 50%;
+        left: 140px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        width: max-content;
+        max-width: calc(100vw - 180px);
+        padding: 5px;
+        border: 1px solid #494441;
+        border-radius: 999px;
+        background: #23211e;
+        box-shadow: 0 12px 32px #0008;
+        transform: translateY(-50%);
+        transform-origin: left center;
+        animation: model-menu-appear 220ms cubic-bezier(.2, .75, .3, 1) both;
+    }
+    .model-menu[hidden] { display: none; }
+    .model-choice {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 52px;
+        padding: 4px;
+        border: 0;
+        border-radius: 50%;
+    }
+    .model-choice img { width: 36px; }
+    .model-choice:hover, .model-choice[aria-pressed="true"] { background: #aaa7ec20; }
+    @keyframes model-menu-appear {
+        from { opacity: 0; transform: translate(-8px, -50%) scale(.94); }
+        to { opacity: 1; transform: translate(0, -50%) scale(1); }
+    }
+    .status { color: #aca79d; }
+    .text-composer {
+        box-sizing: border-box;
+        width: 100%;
+        border: 1px solid #494441;
+        border-radius: 6px;
+        padding: 16px;
+        background: transparent;
+    }
+    textarea, .output {
+        box-sizing: border-box;
+        width: 100%;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        line-height: 1.65;
+    }
+    textarea { display: block; min-height: 1.65em; resize: none; overflow: hidden; }
+    textarea::placeholder { color: #aca79d; }
+    textarea:focus-visible { outline: none; }
+    .output { min-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    button {
+        padding: 9px 16px;
+        border: 1px solid #aaa7ec;
+        border-radius: 4px;
+        color: #aaa7ec;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+    }
+    button:disabled { border-color: #645e70; color: #aca79d; cursor: default; }
+    :is(a, button, textarea):focus-visible { outline: 2px solid #aaa7ec; outline-offset: 4px; }
+    .status { min-height: 1.65em; margin: 12px 0 20px; }
+    @media (prefers-reduced-motion: reduce) {
+        .model-menu { animation: none; }
+    }
+</style>

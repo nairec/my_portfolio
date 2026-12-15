@@ -1,0 +1,30 @@
+<div class="paper" aria-hidden="true"></div>
+
+<style>
+    .paper {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: -1;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.22' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+        opacity: 0.25;
+    }
+    .paper::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            repeating-linear-gradient(
+                90deg,
+                #a995ee0d 0 1px,
+                transparent 1px 3px,
+                #96b6ab08 3px 4px,
+                transparent 4px 6px
+            ),
+            repeating-linear-gradient(
+                0deg,
+                transparent 0 3px,
+                #0002 3px 4px
+            );
+    }
+</style>
