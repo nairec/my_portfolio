@@ -5,7 +5,7 @@ import PrototypePaper from "../../components/PrototypePaper.astro";
 import shakespeareChibi from "../../assets/laboratorio/shakespeare.png";
 import becquerChibi from "../../assets/laboratorio/becquer.png";
 import cervantesChibi from "../../assets/laboratorio/cervantes.png";
-import { maxPromptLength, shakespeareModel } from "../../lib/textInference";
+import { generationTemperature, maxPromptLength, shakespeareModel } from "../../lib/textInference";
 import { getInferenceUrl } from "../../lib/textInferenceServer";
 
 const models = [
@@ -13,7 +13,7 @@ const models = [
     { id: "lil-becquer", name: "lil-Bécquer", image: becquerChibi },
     { id: "lil-cervantes", name: "lil-Cervantes", image: cervantesChibi },
 ];
-const selectedModel = models.find(({ id }) => id === Astro.url.searchParams.get("modelo")) ?? shakespeareModel;
+const selectedModel = models.find(({ id }) => id === Astro.url.searchParams.get("modelo")) ?? models[0];
 const available = Boolean(getInferenceUrl());
 ---
 
@@ -44,16 +44,37 @@ const available = Boolean(getInferenceUrl());
 
             <form method="post" data-inference data-available={String(available)}>
                 <input type="hidden" name="model" value={selectedModel.id} />
-                <div class="text-composer">
+                <label class="field-title" for="prompt">Inicio del texto</label>
+                <div class="text-panel prompt-panel">
                     <textarea id="prompt" name="prompt" rows="1" maxlength={maxPromptLength} required placeholder="Escribe el inicio de un texto en inglés…"></textarea>
-                    <div class="output" data-output aria-live="polite"></div>
                 </div>
                 <div class="actions">
+                    <label class="temperature" for="temperature">
+                        Temperatura
+                        <input id="temperature" name="temperature" type="range"
+                            min={generationTemperature.min} max={generationTemperature.max}
+                            step="0.1" value={generationTemperature.defaultValue} />
+                        <output for="temperature" data-temperature-value>0,8</output>
+                    </label>
                     <button type="submit" disabled>Generar continuación</button>
                     <button type="button" data-stop hidden>Detener</button>
                 </div>
                 <p class="status" role="status">{available ? "" : "La generación de texto todavía no está disponible."}</p>
             </form>
+
+            <section aria-labelledby="continuation-title">
+                <h2 class="field-title" id="continuation-title">Continuación</h2>
+                <div class="text-panel output" aria-live="polite"><span class="continuation" data-output></span></div>
+            </section>
+
+            <aside class="model-note" aria-labelledby="model-note-title">
+                <h2 id="model-note-title">Sobre esta demo</h2>
+                <ul>
+                    <li>lil-Shakespeare es un modelo pequeño creado como experimento. Puede repetir frases, perder el hilo o generar texto sin sentido.</li>
+                    <li>La generación tiene un límite de longitud y puede cortarse a mitad de una frase o dejar el texto sin concluir.</li>
+                    <li>Se entrenó principalmente con diálogo teatral en inglés, así que las continuaciones pueden ser menos coherentes con otros idiomas o estilos.</li>
+                </ul>
+            </aside>
         </main>
     </body>
 </html>
@@ -61,6 +82,8 @@ const available = Boolean(getInferenceUrl());
 <script>
     const form = document.querySelector<HTMLFormElement>("[data-inference]")!;
     const prompt = form.querySelector<HTMLTextAreaElement>("textarea")!;
+    const temperature = form.querySelector<HTMLInputElement>("#temperature")!;
+    const temperatureValue = form.querySelector<HTMLOutputElement>("[data-temperature-value]")!;
     const generate = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
     const stop = form.querySelector<HTMLButtonElement>("[data-stop]")!;
     const status = form.querySelector<HTMLElement>("[role=status]")!;
@@ -74,6 +97,11 @@ const available = Boolean(getInferenceUrl());
     let activeRequest: AbortController | undefined;
 
     generate.disabled = !available;
+    temperature.addEventListener("input", () => {
+        temperatureValue.value = temperature.valueAsNumber.toLocaleString("es-ES", {
+            minimumFractionDigits: 1,
+        });
+    });
     const resizePrompt = () => {
         prompt.style.height = "auto";
         prompt.style.height = `${prompt.scrollHeight}px`;
@@ -137,10 +165,11 @@ const available = Boolean(getInferenceUrl());
         try {
             const response = await fetch("/api/text-inference", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
                 body: JSON.stringify({
                     model: new FormData(form).get("model"),
                     prompt: prompt.value,
+                    temperature: temperature.valueAsNumber,
                 }),
                 signal: request.signal,
             });
@@ -152,12 +181,33 @@ const available = Boolean(getInferenceUrl());
 
             const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
             try {
-                while (true) {
+                let pending = "";
+                let complete = false;
+                while (!complete) {
                     const { value, done } = await reader.read();
                     if (done) break;
-                    continuation.appendData(value);
+                    const events = (pending + value).split(/\r?\n\r?\n/);
+                    pending = events.pop() ?? "";
+                    for (const event of events) {
+                        const lines = event.split(/\r?\n/);
+                        const type = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+                        if (type === "error") throw new Error("Gradio no pudo completar la generación.");
+                        if (type !== "generating" && type !== "complete") continue;
+
+                        const data = lines.filter((line) => line.startsWith("data:"))
+                            .map((line) => line.slice(5).replace(/^ /, "")).join("\n");
+                        const result = JSON.parse(data);
+                        if (!Array.isArray(result) || typeof result[0] !== "string") {
+                            throw new Error("Gradio no devolvió una continuación válida.");
+                        }
+                        continuation.data = result[0];
+                        complete = type === "complete";
+                        if (complete) break;
+                    }
                 }
+                if (!complete) throw new Error("La conexión con Gradio se cerró antes de completar la generación.");
             } finally {
+                await reader.cancel().catch(() => undefined);
                 reader.releaseLock();
             }
             status.textContent = continuation.length ? "Generación completada." : "El servicio devolvió una respuesta vacía.";
@@ -188,9 +238,9 @@ const available = Boolean(getInferenceUrl());
     main { max-width: 880px; padding: 48px 24px 72px; margin: auto; }
     .back, h1 span { color: #aaa7ec; }
     .back { text-underline-offset: 4px; }
-    h1, h2 { font-family: "Cormorant Variable", Georgia, serif; font-weight: 500; }
+    h1, .field-title { font-family: "Cormorant Variable", Georgia, serif; font-weight: 500; }
     h1 { margin: 32px 0 8px; font-size: clamp(48px, 9vw, 82px); line-height: 1; }
-    h2 { margin: 0 0 12px; font-size: 34px; }
+    .field-title { display: block; margin: 0 0 8px; font-size: 28px; }
     .model-picker { position: relative; z-index: 2; display: flex; align-items: center; min-height: 144px; margin: 12px 0 28px; }
     .model-trigger { display: grid; place-items: center; width: 132px; height: 144px; padding: 8px; border: 0; }
     .model-trigger:hover { filter: drop-shadow(0 0 12px #7760a477); }
@@ -230,7 +280,7 @@ const available = Boolean(getInferenceUrl());
         to { opacity: 1; transform: translate(0, -50%) scale(1); }
     }
     .status { color: #aca79d; }
-    .text-composer {
+    .text-panel {
         box-sizing: border-box;
         width: 100%;
         border: 1px solid #494441;
@@ -238,7 +288,9 @@ const available = Boolean(getInferenceUrl());
         padding: 16px;
         background: transparent;
     }
-    textarea, .output {
+    .prompt-panel:focus-within { border-color: #aaa7ec; }
+    textarea, .output { line-height: 1.65; }
+    textarea {
         box-sizing: border-box;
         width: 100%;
         border: 0;
@@ -246,13 +298,32 @@ const available = Boolean(getInferenceUrl());
         background: transparent;
         color: inherit;
         font: inherit;
-        line-height: 1.65;
     }
     textarea { display: block; min-height: 1.65em; resize: none; overflow: hidden; }
     textarea::placeholder { color: #aca79d; }
-    textarea:focus-visible { outline: none; }
-    .output { min-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    textarea:focus { outline: none; }
+    .output { min-height: calc(3.3em + 34px); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .model-note {
+        margin-top: 24px;
+        padding-inline-start: 16px;
+        border-inline-start: 1px solid #645e70;
+        color: #aca79d;
+        line-height: 1.6;
+    }
+    .model-note h2 { margin: 0 0 6px; color: #e8e3d9; font-size: 1em; }
+    .model-note ul { margin: 0; padding-inline-start: 1.2em; }
+    .continuation:not(:empty)::after {
+        content: "";
+        display: inline-block;
+        width: 0;
+        height: 1em;
+        border-inline-start: 2px solid #9690f5;
+        vertical-align: -0.15em;
+    }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .temperature { display: inline-flex; align-items: center; gap: 8px; color: #aca79d; }
+    .temperature input { width: 7rem; accent-color: #aaa7ec; }
+    .temperature output { min-width: 2ch; font-variant-numeric: tabular-nums; }
     button {
         padding: 9px 16px;
         border: 1px solid #aaa7ec;
@@ -263,7 +334,7 @@ const available = Boolean(getInferenceUrl());
         cursor: pointer;
     }
     button:disabled { border-color: #645e70; color: #aca79d; cursor: default; }
-    :is(a, button, textarea):focus-visible { outline: 2px solid #aaa7ec; outline-offset: 4px; }
+    :is(a, button):focus-visible { outline: 2px solid #aaa7ec; outline-offset: 4px; }
     .status { min-height: 1.65em; margin: 12px 0 20px; }
     @media (prefers-reduced-motion: reduce) {
         .model-menu { animation: none; }

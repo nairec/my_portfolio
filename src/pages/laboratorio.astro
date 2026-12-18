@@ -12,17 +12,18 @@ const models = [
         ...shakespeareModel,
         image: shakespeare,
         trained: true,
-        description: "Un modelo de lenguaje que he ajustado para continuar textos con una voz inspirada en Shakespeare.",
+        description: "Un modelo de lenguaje que he entrenado desde cero para continuar textos con una voz inspirada en Shakespeare.",
         specs: {
-            "Modelo base": "GPT‑2 Small de OpenAI",
-            "Parámetros": "124.439.808",
-            "Arquitectura": "Transformer causal de 12 bloques, con 12 cabezas de atención por bloque y una dimensión interna de 768",
-            "Idioma": "Inglés",
-            "Corpus de ajuste": "Tiny Shakespeare ampliado con obras adicionales, con conjuntos separados de entrenamiento y validación",
-            "Entorno de entrenamiento": "llm.c en C/CUDA, compilado con MSVC y CUDA 13.5 en Windows. Pesos en BF16",
-            "Contexto durante el ajuste": "128 tokens por ventana. El modelo admite hasta 1.024",
-            "Hardware de entrenamiento": "NVIDIA GeForce RTX 4050 Laptop, 6 GB de VRAM",
-            "Hardware recomendado para inferencia": "GPU NVIDIA compatible con CUDA y BF16. Probado en la RTX 4050 Laptop de 6 GB",
+            "Modelo base": "Arquitectura propia, con pesos inicializados desde cero",
+            "Parámetros": "11,05 millones",
+            "Arquitectura": "Transformer causal de 8 bloques, con 6 cabezas de atención por bloque y embeddings de 336 dimensiones. Usa RoPE, Pre-LayerNorm y SwiGLU",
+            "Idioma": "Inglés, principalmente diálogo teatral shakespeariano",
+            "Corpus": "Tiny Shakespeare ampliado con obras de Shakespeare",
+            "Contexto": "128 tokens",
+            "Tokenizador": "BPE a nivel de bytes, con un vocabulario de 512 tokens",
+            "Entorno de entrenamiento": "Implementación propia en C y CUDA sobre Windows",
+            "Hardware de entrenamiento": "NVIDIA GeForce RTX 4050 Mobile",
+            "Hardware para inferencia": "Puede ejecutarse en CPU. Una GPU con CUDA reduce la latencia",
         },
     },
     {
@@ -73,7 +74,7 @@ const models = [
             <main>
                 <div class="intro">
                     <h1>Laboratorio<span>.</span></h1>
-                    <p>Modelos de lenguaje que entreno para continuar textos con distintas voces literarias.</p>
+                    <p>Modelos pequeños que he desarrollado para realizar diferentes tareas. Algunos más serios que otros.</p>
                 </div>
 
                 <section aria-labelledby="modelos">

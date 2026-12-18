@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { maxPromptLength, shakespeareModel } from "../../lib/textInference";
+import { generationTemperature, maxPromptLength, shakespeareModel } from "../../lib/textInference";
 import { getInferenceToken, getInferenceUrl } from "../../lib/textInferenceServer";
 
 function failure(status: number, error: string) {
@@ -10,7 +10,7 @@ export const POST: APIRoute = async ({ request }) => {
     const url = getInferenceUrl();
     if (!url) return failure(503, "La generación de texto todavía no está disponible.");
 
-    let input: { model?: unknown; prompt?: unknown } | null;
+    let input: { model?: unknown; prompt?: unknown; temperature?: unknown } | null;
     try {
         input = await request.json();
     } catch {
@@ -22,31 +22,49 @@ export const POST: APIRoute = async ({ request }) => {
         return failure(400, "Selecciona un modelo válido y escribe un texto dentro del límite.");
     }
 
-    const headers = new Headers({
-        "Content-Type": "application/json",
-        "Accept": "text/plain",
-    });
+    const temperature = input.temperature === undefined ? generationTemperature.defaultValue : input.temperature;
+    if (typeof temperature !== "number" || !Number.isFinite(temperature) ||
+        temperature < generationTemperature.min || temperature > generationTemperature.max) {
+        return failure(400, "La temperatura debe estar entre 0,1 y 1,5.");
+    }
+
+    const headers = new Headers({ "Content-Type": "application/json" });
     const token = getInferenceToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
 
     try {
-        const upstream = await fetch(url, {
+        const endpoint = new URL("/gradio_api/call/generate", url);
+        const submission = await fetch(endpoint, {
             method: "POST",
             headers,
-            body: JSON.stringify({ model: input.model, prompt: input.prompt }),
+            body: JSON.stringify({ data: [input.prompt, temperature] }),
             redirect: "error",
             signal: request.signal,
         });
 
+        if (!submission.ok) {
+            await submission.body?.cancel();
+            return failure(502, "Gradio no pudo aceptar la solicitud de generación.");
+        }
+
+        const { event_id: eventId } = await submission.json();
+        if (typeof eventId !== "string" || !eventId) {
+            return failure(502, "Gradio no devolvió un identificador de generación.");
+        }
+
+        endpoint.pathname += `/${encodeURIComponent(eventId)}`;
+        headers.delete("Content-Type");
+        headers.set("Accept", "text/event-stream");
+        const upstream = await fetch(endpoint, { headers, redirect: "error", signal: request.signal });
         const mediaType = upstream.headers.get("content-type")?.split(";")[0].trim();
-        if (!upstream.ok || !upstream.body || mediaType !== "text/plain") {
+        if (!upstream.ok || !upstream.body || mediaType !== "text/event-stream") {
             await upstream.body?.cancel();
             return failure(502, "El servicio de inferencia no devolvió una continuación válida.");
         }
 
         return new Response(upstream.body, {
             headers: {
-                "Content-Type": "text/plain; charset=utf-8",
+                "Content-Type": "text/event-stream; charset=utf-8",
                 "Cache-Control": "no-store, no-transform",
             },
         });
