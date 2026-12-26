@@ -1,15 +1,24 @@
 ---
+import type { ImageMetadata } from "astro";
 import "@fontsource-variable/cormorant";
 import "@fontsource-variable/plus-jakarta-sans";
 import PrototypePaper from "../components/PrototypePaper.astro";
-import { shakespeareModel } from "../lib/textInference";
+import { textInferenceModels, type TextInferenceModelId } from "../lib/textInference";
+import { isModelAvailable } from "../lib/textInferenceServer";
 import shakespeare from "../assets/laboratorio/shakespeare.png";
 import becquer from "../assets/laboratorio/becquer.png";
 import cervantes from "../assets/laboratorio/cervantes.png";
 
-const models = [
+const modelDetails: Record<
+    TextInferenceModelId,
     {
-        ...shakespeareModel,
+        image: ImageMetadata;
+        trained: boolean;
+        description: string;
+        specs: Record<string, string>;
+    }
+> = {
+    "lil-shakespeare": {
         image: shakespeare,
         trained: true,
         description: "Un modelo de lenguaje que he entrenado desde cero para continuar textos con una voz inspirada en Shakespeare.",
@@ -26,29 +35,38 @@ const models = [
             "Hardware para inferencia": "Puede ejecutarse en CPU. Una GPU con CUDA reduce la latencia",
         },
     },
-    {
-        id: "lil-becquer",
-        name: "lil-Bécquer",
+    "lil-becquer": {
         image: becquer,
-        trained: false,
-        description: "Un próximo modelo inspirado en la voz íntima de las Rimas y la atmósfera de las Leyendas.",
+        trained: true,
+        description: "Un modelo de lenguaje pequeño entrenado en un corpus de casi 90MB de literatura española del siglo XIX y ajustado en un corpus de las obras de Bécquer",
         specs: {
-            "Tarea prevista": "Continuación de texto",
-            "Referencia literaria": "Gustavo Adolfo Bécquer",
+            "Modelo base": "Arquitectura propia, con pesos inicializados desde cero",
+            "Parámetros": "11,6 millones",
+            "Arquitectura": "Transformer causal de 8 bloques, con 6 cabezas de atención por bloque y embeddings de 336 dimensiones. Usa RoPE, Pre-LayerNorm y SwiGLU",
+            "Idioma": "Español",
+            "Corpus": "Literatura española del siglo XIX para entrenamiento base, fine-tuneado en obras de Bécquer",
+            "Contexto": "256 tokens",
+            "Tokenizador": "BPE a nivel de bytes, con un vocabulario de 2048 tokens",
+            "Entorno de entrenamiento": "Implementación propia en C y CUDA sobre Windows",
+            "Hardware de entrenamiento": "NVIDIA GeForce RTX 4050 Mobile",
+            "Hardware para inferencia": "Puede ejecutarse en CPU. Una GPU con CUDA reduce la latencia",
         },
     },
-    {
-        id: "lil-cervantes",
-        name: "lil-Cervantes",
+    "lil-cervantes": {
         image: cervantes,
-        trained: false,
+        trained: isModelAvailable("lil-cervantes"),
         description: "Un próximo modelo inspirado en la ironía y la voz narrativa de Cervantes.",
         specs: {
             "Tarea prevista": "Continuación de texto",
             "Referencia literaria": "Miguel de Cervantes",
         },
     },
-];
+};
+
+const models = textInferenceModels.map((model) => ({
+    ...model,
+    ...modelDetails[model.id],
+}));
 
 ---
 

@@ -1,20 +1,47 @@
 ---
+import type { ImageMetadata } from "astro";
 import "@fontsource-variable/cormorant";
 import "@fontsource-variable/plus-jakarta-sans";
 import PrototypePaper from "../../components/PrototypePaper.astro";
 import shakespeareChibi from "../../assets/laboratorio/shakespeare.png";
 import becquerChibi from "../../assets/laboratorio/becquer.png";
 import cervantesChibi from "../../assets/laboratorio/cervantes.png";
-import { generationTemperature, maxPromptLength, shakespeareModel } from "../../lib/textInference";
-import { getInferenceUrl } from "../../lib/textInferenceServer";
+import {
+    generationTemperature,
+    maxPromptLength,
+    textInferenceModels,
+    type TextInferenceModelId,
+} from "../../lib/textInference";
+import { isModelAvailable } from "../../lib/textInferenceServer";
 
-const models = [
-    { ...shakespeareModel, image: shakespeareChibi },
-    { id: "lil-becquer", name: "lil-Bécquer", image: becquerChibi },
-    { id: "lil-cervantes", name: "lil-Cervantes", image: cervantesChibi },
-];
-const selectedModel = models.find(({ id }) => id === Astro.url.searchParams.get("modelo")) ?? models[0];
-const available = Boolean(getInferenceUrl());
+const modelImages: Record<TextInferenceModelId, ImageMetadata> = {
+    "lil-shakespeare": shakespeareChibi,
+    "lil-becquer": becquerChibi,
+    "lil-cervantes": cervantesChibi,
+};
+
+const models = textInferenceModels.map((model) => ({
+    ...model,
+    image: modelImages[model.id],
+    available: isModelAvailable(model.id),
+}));
+
+const requestedModel = Astro.url.searchParams.get("modelo");
+const selectedModel =
+    models.find(({ id }) => id === requestedModel) ??
+    models.find(({ available }) => available) ??
+    models[0];
+
+const clientModelsJson = JSON.stringify(
+    models.map(({ id, name, available, placeholder, notes, image }) => ({
+        id,
+        name,
+        available,
+        placeholder,
+        notes,
+        imageSrc: image.src,
+    })),
+).replace(/</g, "\\u003c");
 ---
 
 <!doctype html>
@@ -35,18 +62,18 @@ const available = Boolean(getInferenceUrl());
                 </button>
                 <div class="model-menu" id="model-menu" aria-label="Seleccionar modelo" hidden>
                     {models.map((model) => (
-                        <button class="model-choice" type="button" data-model-choice={model.id} aria-pressed={model.id === selectedModel.id ? "true" : "false"}>
+                        <button class="model-choice" type="button" data-model-choice={model.id} aria-label={model.name} aria-pressed={model.id === selectedModel.id ? "true" : "false"}>
                             <img src={model.image.src} width={model.image.width} height={model.image.height} alt="" />
                         </button>
                     ))}
                 </div>
             </div>
 
-            <form method="post" data-inference data-available={String(available)}>
+            <form method="post" data-inference>
                 <input type="hidden" name="model" value={selectedModel.id} />
                 <label class="field-title" for="prompt">Inicio del texto</label>
                 <div class="text-panel prompt-panel">
-                    <textarea id="prompt" name="prompt" rows="1" maxlength={maxPromptLength} required placeholder="Escribe el inicio de un texto en inglés…"></textarea>
+                    <textarea id="prompt" name="prompt" rows="1" maxlength={maxPromptLength} required placeholder={selectedModel.placeholder}></textarea>
                 </div>
                 <div class="actions">
                     <label class="temperature" for="temperature">
@@ -56,10 +83,10 @@ const available = Boolean(getInferenceUrl());
                             step="0.1" value={generationTemperature.defaultValue} />
                         <output for="temperature" data-temperature-value>0,8</output>
                     </label>
-                    <button type="submit" disabled>Generar continuación</button>
+                    <button type="submit" disabled={!selectedModel.available}>Generar continuación</button>
                     <button type="button" data-stop hidden>Detener</button>
                 </div>
-                <p class="status" role="status">{available ? "" : "La generación de texto todavía no está disponible."}</p>
+                <p class="status" role="status">{selectedModel.available ? "" : `La generación con ${selectedModel.name} todavía no está disponible.`}</p>
             </form>
 
             <section aria-labelledby="continuation-title">
@@ -69,17 +96,30 @@ const available = Boolean(getInferenceUrl());
 
             <aside class="model-note" aria-labelledby="model-note-title">
                 <h2 id="model-note-title">Sobre esta demo</h2>
-                <ul>
-                    <li>lil-Shakespeare es un modelo pequeño creado como experimento. Puede repetir frases, perder el hilo o generar texto sin sentido.</li>
-                    <li>La generación tiene un límite de longitud y puede cortarse a mitad de una frase o dejar el texto sin concluir.</li>
-                    <li>Se entrenó principalmente con diálogo teatral en inglés, así que las continuaciones pueden ser menos coherentes con otros idiomas o estilos.</li>
+                <ul data-model-notes>
+                    {selectedModel.notes.map((note) => <li>{note}</li>)}
                 </ul>
             </aside>
+            <script type="application/json" id="inference-models" set:html={clientModelsJson} />
         </main>
     </body>
 </html>
 
 <script>
+    interface ClientModel {
+        id: string;
+        name: string;
+        available: boolean;
+        placeholder: string;
+        notes: string[];
+        imageSrc: string;
+    }
+
+    const modelsData = JSON.parse(
+        document.querySelector<HTMLScriptElement>("#inference-models")!.textContent ?? "[]",
+    ) as ClientModel[];
+    const modelsById = new Map(modelsData.map((model) => [model.id, model]));
+
     const form = document.querySelector<HTMLFormElement>("[data-inference]")!;
     const prompt = form.querySelector<HTMLTextAreaElement>("textarea")!;
     const temperature = form.querySelector<HTMLInputElement>("#temperature")!;
@@ -88,15 +128,42 @@ const available = Boolean(getInferenceUrl());
     const stop = form.querySelector<HTMLButtonElement>("[data-stop]")!;
     const status = form.querySelector<HTMLElement>("[role=status]")!;
     const output = document.querySelector<HTMLElement>("[data-output]")!;
-    const available = form.dataset.available === "true";
+    const notesList = document.querySelector<HTMLUListElement>("[data-model-notes]")!;
     const modelInput = form.querySelector<HTMLInputElement>('input[name="model"]')!;
     const modelTrigger = document.querySelector<HTMLButtonElement>(".model-trigger")!;
     const selectedImage = modelTrigger.querySelector<HTMLImageElement>("[data-selected-image]")!;
     const modelMenu = document.querySelector<HTMLElement>("#model-menu")!;
     const modelChoices = modelMenu.querySelectorAll<HTMLButtonElement>("[data-model-choice]");
+    let currentModel = modelsById.get(modelInput.value) ?? modelsData[0];
     let activeRequest: AbortController | undefined;
 
-    generate.disabled = !available;
+    const applyModel = (model: ClientModel, updateUrl = false) => {
+        if (activeRequest) activeRequest.abort();
+        currentModel = model;
+        modelInput.value = model.id;
+        selectedImage.src = model.imageSrc;
+        selectedImage.alt = model.name;
+        modelTrigger.setAttribute("aria-label", `Modelo seleccionado: ${model.name}. Cambiar modelo`);
+        prompt.placeholder = model.placeholder;
+        notesList.replaceChildren(
+            ...model.notes.map((note) => {
+                const item = document.createElement("li");
+                item.textContent = note;
+                return item;
+            }),
+        );
+        generate.disabled = !model.available;
+        status.textContent = model.available
+            ? ""
+            : `La generación con ${model.name} todavía no está disponible.`;
+        if (updateUrl) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("modelo", model.id);
+            history.replaceState(null, "", url);
+        }
+    };
+
+    generate.disabled = !currentModel.available;
     temperature.addEventListener("input", () => {
         temperatureValue.value = temperature.valueAsNumber.toLocaleString("es-ES", {
             minimumFractionDigits: 1,
@@ -116,13 +183,9 @@ const available = Boolean(getInferenceUrl());
     });
     for (const choice of modelChoices) {
         choice.addEventListener("click", () => {
-            const modelId = choice.dataset.modelChoice!;
-            const choiceImage = choice.querySelector<HTMLImageElement>("img")!;
-            const modelName = choice.querySelector<HTMLImageElement>("img")!.alt;
-            modelInput.value = modelId;
-            selectedImage.src = choiceImage.src;
-            selectedImage.alt = modelName;
-            modelTrigger.setAttribute("aria-label", `Modelo seleccionado: ${modelName}. Cambiar modelo`);
+            const nextModel = modelsById.get(choice.dataset.modelChoice ?? "");
+            if (!nextModel) return;
+            applyModel(nextModel, true);
             for (const item of modelChoices) item.setAttribute("aria-pressed", String(item === choice));
             modelTrigger.setAttribute("aria-expanded", "false");
             modelMenu.hidden = true;
@@ -147,7 +210,7 @@ const available = Boolean(getInferenceUrl());
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (!available || activeRequest) return;
+        if (!currentModel.available || activeRequest) return;
         if (!prompt.value.trim()) {
             status.textContent = "Escribe el inicio de un texto.";
             prompt.focus();
@@ -167,7 +230,7 @@ const available = Boolean(getInferenceUrl());
                 method: "POST",
                 headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
                 body: JSON.stringify({
-                    model: new FormData(form).get("model"),
+                    model: currentModel.id,
                     prompt: prompt.value,
                     temperature: temperature.valueAsNumber,
                 }),
@@ -217,7 +280,7 @@ const available = Boolean(getInferenceUrl());
                 : error instanceof Error ? error.message : "No se pudo completar la generación.";
         } finally {
             activeRequest = undefined;
-            generate.disabled = false;
+            generate.disabled = !currentModel.available;
             if (document.activeElement === stop) generate.focus();
             stop.hidden = true;
         }

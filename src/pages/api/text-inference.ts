@@ -1,15 +1,12 @@
 import type { APIRoute } from "astro";
-import { generationTemperature, maxPromptLength, shakespeareModel } from "../../lib/textInference";
-import { getInferenceToken, getInferenceUrl } from "../../lib/textInferenceServer";
+import { generationTemperature, getTextInferenceModel, maxPromptLength } from "../../lib/textInference";
+import { getModelEndpoint } from "../../lib/textInferenceServer";
 
 function failure(status: number, error: string) {
     return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 export const POST: APIRoute = async ({ request }) => {
-    const url = getInferenceUrl();
-    if (!url) return failure(503, "La generación de texto todavía no está disponible.");
-
     let input: { model?: unknown; prompt?: unknown; temperature?: unknown } | null;
     try {
         input = await request.json();
@@ -17,9 +14,15 @@ export const POST: APIRoute = async ({ request }) => {
         return failure(400, "La solicitud debe contener un modelo y un texto.");
     }
 
-    if (input?.model !== shakespeareModel.id || typeof input.prompt !== "string" ||
+    const model = getTextInferenceModel(input?.model);
+    if (!model || typeof input?.prompt !== "string" ||
         !input.prompt.trim() || input.prompt.length > maxPromptLength) {
         return failure(400, "Selecciona un modelo válido y escribe un texto dentro del límite.");
+    }
+
+    const endpointConfig = getModelEndpoint(model.id);
+    if (!endpointConfig) {
+        return failure(503, `La generación con ${model.name} todavía no está disponible.`);
     }
 
     const temperature = input.temperature === undefined ? generationTemperature.defaultValue : input.temperature;
@@ -29,11 +32,10 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const headers = new Headers({ "Content-Type": "application/json" });
-    const token = getInferenceToken();
-    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (endpointConfig.token) headers.set("Authorization", `Bearer ${endpointConfig.token}`);
 
     try {
-        const endpoint = new URL("/gradio_api/call/generate", url);
+        const endpoint = new URL(endpointConfig.endpointPath, endpointConfig.url);
         const submission = await fetch(endpoint, {
             method: "POST",
             headers,
